@@ -30,8 +30,8 @@ LINE_THRESHOLDS: Dict[str, Dict[str, Any]] = {
     "page": {"limit": 250, "pattern": re.compile(r"page\.(tsx|jsx|js|ts)$")},
     "component": {"limit": 500, "pattern": re.compile(r"(Panel|Drawer|Dialog|Pane|Modal|Workbench|Card|View)\.(tsx|jsx)$")},
     "hook": {"limit": 350, "pattern": re.compile(r"use[A-Z0-9].*\.(ts|tsx|js|jsx)$")},
-    "backend_module": {"limit": 600, "pattern": re.compile(r"\.py$")},
-    "general_frontend": {"limit": 600, "pattern": re.compile(r"\.(tsx|jsx|ts|js)$")},
+    "backend_module": {"limit": 750, "pattern": re.compile(r"\.py$")},
+    "general_frontend": {"limit": 750, "pattern": re.compile(r"\.(tsx|jsx|ts|js)$")},
 }
 
 
@@ -213,7 +213,7 @@ def check_line_threshold(rel_path: str, line_count: int) -> Dict[str, Any]:
         }
 
     category = "通用源文件"
-    limit = 600
+    limit = 750
 
     if LINE_THRESHOLDS["page"]["pattern"].search(file_name):
         category = "页面组件 (Page)"

@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:acba998143e55459 -->
+<!-- 类型摘要 sha256:6c9daa4b96e6897d -->
 
 ## 运行时导出符号
 
@@ -116,6 +116,8 @@ declare function sanitizeHtml(dirtyHtml: string): string;
  *
  * 变更说明：
  *   - [2026-08-16] 初始实现：对齐后端 Word 导出表格布局算法，支持智能表头识别、第一行加权与序号紧凑化
+ *
+ * HTML 注入（含不可信输入加固）见 `table-html-inject.ts`。
  */
 declare const TABLE_INDEX_HEADER_RE: RegExp;
 declare const TABLE_COMPACT_HEADER_RE: RegExp;
@@ -165,6 +167,23 @@ declare function analyzeTableColumnDetails(rows: string[][], totalWidthPx?: numb
  * @returns 每列像素宽度数组，如 [60, 240, 460]
  */
 declare function calculateTableColumnWidths(rows: string[][], totalWidthPx?: number, explicitFixedWidths?: Record<number, number>): number[];
+
+/**
+ * 遍历 HTML 字符串中的 <table> 标签，为未显式设置 colwidth 的表格注入智能计算的列宽与 <colgroup>
+ *
+ * 职责边界：仅做 HTML 结构扫描与列宽/span 声明注入；宽度分配算法本体见 `table-layout.ts`。
+ *
+ * 输入视为不可信（用户上传 / 模型生成的 HTML），解析层设以下硬边界：
+ *   - 单元格 span 上限 MAX_CELL_SPAN，非法值（负数 / 0 / 非数字 / 超限）colspan 按 1 处理；
+ *   - `rowspan="0"` 按 HTML 语义展开到所在行组（thead/tbody/tfoot）末尾；
+ *   - 单表逻辑列数上限 MAX_LOGICAL_COLS、参与列宽计算的行数上限 MAX_LOGICAL_ROWS，超限部分不参与计算；
+ *   - 嵌套表格按 DOM 层级独立处理：外层网格只统计外层自己的行/单元格，内层表格各自注入；
+ *   - 表级已存在 colwidth 属性时整表保持原样（视为调用方/旧版已写入的显式列宽，不重算）。
+ *
+ * @param html - 待处理的 HTML 字符串
+ * @param totalWidthPx - 表格总宽度（默认 A4 版心 553px）
+ * @returns 注入列宽属性后的 HTML 字符串
+ */
 declare function injectTableWidthsToHtml(html: string, totalWidthPx?: number): string;
 
 export { BASE_MIN_COL_WIDTH_PX, BASE_PADDING_PX, CHAR_WIDTH_UNIT_PX, type ColumnAnalysis, type ColumnCategory, DEFAULT_TABLE_WIDTH_PX, EXTREME_OUTLIER_RATIO, FIRST_COL_WIDTH_PX, HEADER_WEIGHT_BOOST, INDEX_COL_MAX_WIDTH_PX, INDEX_COL_MIN_WIDTH_PX, INDEX_COL_WIDTH_PX, MAX_COL_RATIO, MAX_SAMPLE_ROWS, TABLE_COMPACT_HEADER_RE, TABLE_INDEX_HEADER_RE, TABLE_LONG_HEADER_RE, analyzeTableColumnDetails, calculateTableColumnWidths, containsDisguisedMarkdown, detectMarkdown, getPrintablePageWidthPx, injectTableWidthsToHtml, isBlockContent, isHtml, isHtmlSubstantivelyEmpty, isMarkdown, measureCellLength, sanitizeHtml };

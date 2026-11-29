@@ -14,7 +14,7 @@ import {
   isHtml,
   isMarkdown,
 } from '../content/classify';
-import { injectTableWidthsToHtml } from '../content/table-layout';
+import { injectTableWidthsToHtml } from '../content/table-html-inject';
 import { normalizeLegalMarkdown } from '../legal/normalize';
 
 /**

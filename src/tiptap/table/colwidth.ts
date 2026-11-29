@@ -6,6 +6,19 @@
  */
 import { Node as PMNode } from 'prosemirror-model';
 
+/** 单单元格 colspan/rowspan 上限：DOM 来自不可信 HTML 时防止超大 span 拖垮列索引计算。 */
+const MAX_TABLE_CELL_SPAN = 1000;
+/** 列索引计算上限：超出该列数的表格不再做逐列推演，直接返回 -1 由调用方兜底。 */
+const MAX_TABLE_COLS = 200;
+
+/** 解析 span 属性值：非法值回退为 fallback，超上限按上限收敛。 */
+function parseSpanValue(raw: string | null, fallback: number): number {
+  if (!raw) return fallback;
+  const value = Number.parseInt(raw, 10);
+  if (!Number.isSafeInteger(value) || value < 1) return fallback;
+  return Math.min(value, MAX_TABLE_CELL_SPAN);
+}
+
 /** 比较两组列宽是否语义相等（长度不同也视为不等）。 */
 export function colwidthEqual(
   a: (number | null)[] | null,
@@ -91,15 +104,17 @@ export function getCellColumnIndex(element: HTMLElement): number {
 
   // 逐行维护 rowspan 占位，避免上一行纵向合并导致当前行列索引偏移。
   const remaining: number[] = [];
-  const rows = Array.from(table.querySelectorAll('tr'));
+  // 只统计最近 table 自己的行，嵌套表格的行不参与外层列索引推演。
+  const rows = Array.from(table.querySelectorAll('tr')).filter((tr) => tr.closest('table') === table);
   for (const current of rows) {
     let col = 0;
     for (const cell of Array.from(current.children)) {
       if (!(cell instanceof HTMLElement)) continue;
-      while ((remaining[col] ?? 0) > 0) col += 1;
+      while (col < MAX_TABLE_COLS && (remaining[col] ?? 0) > 0) col += 1;
+      if (col >= MAX_TABLE_COLS) return -1;
       if (current === row && cell === element) return col;
-      const colspan = parseInt(cell.getAttribute('colspan') || '1', 10);
-      const rowspan = parseInt(cell.getAttribute('rowspan') || '1', 10);
+      const colspan = parseSpanValue(cell.getAttribute('colspan'), 1);
+      const rowspan = parseSpanValue(cell.getAttribute('rowspan'), 1);
       for (let dc = 0; dc < colspan; dc += 1) {
         remaining[col + dc] = Math.max(remaining[col + dc] ?? 0, rowspan);
       }
@@ -126,7 +141,7 @@ export function parseCellColwidth(element: HTMLElement): number[] | null {
   if (!table) return null;
 
   // 优先读取父 table 的 colwidth 属性
-  const colspan = Math.max(1, parseInt(element.getAttribute('colspan') || '1', 10));
+  const colspan = parseSpanValue(element.getAttribute('colspan'), 1);
   const colIndex = getCellColumnIndex(element);
 
   const tableColwidth = parseTableColwidthAttr(element);

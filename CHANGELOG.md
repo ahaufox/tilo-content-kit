@@ -8,6 +8,18 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.5] - 2026-11-29
+
+### 修复
+
+- **表格列宽 HTML 注入的不可信输入边界加固（`content/table-html-inject`，自 `table-layout` 拆出）**：
+  - **嵌套表格结构保护**：`injectTableWidthsToHtml` 不再用非贪婪正则匹配 `<table>`，改为深度感知的结构扫描（注释 / `script` / `style` 区域等长掩码、按字符偏移原位编辑）；外层表格只统计自身行与单元格，内层表格各自注入，消除内层 `</table>` 提前截断外层、`<colgroup>` 插错层级的问题；
+  - **span 值域硬上限**：单单元格 `colspan/rowspan` 上限 1000、单表逻辑列上限 200、参与列宽计算的行上限 2000；非法值（0 / 负数 / 非数字）与超限值按 1 处理，写回 HTML 时同步归一化 span 声明，杜绝 `colspan="1000000000"` 触发的十亿级循环与 DOM 列宽错位；
+  - **`rowspan="0"` 语义对齐**：按 HTML 规范展开到所在 `thead/tbody/tfoot` 行组末尾，并写回展开后的数值；
+  - **属性边界匹配**：`colspan/rowspan` 解析要求前置空白，`data-colspan`、`aria-colspan` 不再被误识别为合并属性；已带表级 `colwidth` 的表仍整表跳过（行为不变，JSDoc 已显式说明）。
+- **DOM 列索引解析的 span 钳制（`tiptap/table/colwidth`）**：`getCellColumnIndex` / `parseCellColwidth` 对 `colspan/rowspan` 统一收敛到 1..1000，列索引推算上限 200 列，超限返回 -1 交由调用方兜底；列索引只统计最近 `table` 自己的行，嵌套表格行不再污染外层推演；直接粘贴或加载恶意 HTML 时不再在编辑器链路重复触发大循环。
+- **回归测试**：新增 `tests/table-layout-boundary.spec.ts`（11 例），覆盖超限/非法 colspan、`rowspan=0` 行组语义、`data-colspan` 忽略、嵌套表格独立注入与标签配对、内层 `colgroup` 不影响外层、注释内表格不解析、二次处理幂等、损坏表格容错、DOM 列索引钳制与嵌套表行隔离。
+
 ## [0.6.4] - 2026-11-21
 
 ### 新增与优化

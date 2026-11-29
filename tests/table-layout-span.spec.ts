@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { injectTableWidthsToHtml } from '../src/content/table-layout';
+import { injectTableWidthsToHtml } from '../src/content/table-html-inject';
 
 function readColwidth(html: string): number[] {
   const match = html.match(/<table[^>]*colwidth='(\[[^\]]*\])'/i);

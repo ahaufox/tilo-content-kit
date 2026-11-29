@@ -17,6 +17,7 @@ export { CONTENT_KIT_VERSION } from '../version';
 export * from './classify';
 export * from './sanitizeHtml';
 export * from './table-layout';
+export * from './table-html-inject';
 
 /** @deprecated 0.6.0 起请从 `/convert` 导入；1.0 移除本转发。 */
 export {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ensureHtml, htmlToMarkdown } from '../src/convert';
 import { sanitizeHtml } from '../src/content/sanitizeHtml';
-import { injectTableWidthsToHtml } from '../src/content/table-layout';
+import { injectTableWidthsToHtml } from '../src/content/table-html-inject';
 
 const MARKDOWN_TABLE = [
   '| 序号 | 证据名称 | 证明目的 |',

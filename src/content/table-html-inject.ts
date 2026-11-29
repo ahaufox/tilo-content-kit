@@ -78,14 +78,49 @@ interface SpanAttrMatch {
 const TABLE_TAG_RE =
   /<(\/?)(table|thead|tbody|tfoot|tr|th|td|colgroup)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
 
-/** 把注释与 script/style 区域替换为等长空白，保持字符偏移不变。 */
+/** 把注释、script/style/textarea/title 区域替换为等长空白，保持字符偏移不变。 */
 function maskOpaqueHtml(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, (m) => ' '.repeat(m.length))
     .replace(
-      /<(script|style)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>/gi,
+      /<(script|style|textarea|title)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>/gi,
       (m) => ' '.repeat(m.length)
     );
+}
+
+/**
+ * 标记标签属性引号内的字符位置，避免把 `title="<table>..."` 这类属性值当成真实表格。
+ * 只标记属性值内容，不标记标签本身，因此不会影响结构标签的识别。
+ */
+function markQuotedAttributeRanges(html: string): Uint8Array {
+  const marked = new Uint8Array(html.length);
+  let cursor = 0;
+
+  while (cursor < html.length) {
+    const lt = html.indexOf('<', cursor);
+    if (lt < 0) break;
+    cursor = lt + 1;
+
+    // 注释/script 内容已被空白掩码；此处只处理可能的标签起始。
+    if (cursor >= html.length || !/[A-Za-z/!]/.test(html[cursor])) continue;
+
+    while (cursor < html.length && /[A-Za-z0-9:-]/.test(html[cursor])) cursor += 1;
+    while (cursor < html.length && html[cursor] !== '>') {
+      const quote = html[cursor];
+      if (quote === '"' || quote === "'") {
+        cursor += 1;
+        const start = cursor;
+        while (cursor < html.length && html[cursor] !== quote) cursor += 1;
+        marked.fill(1, start, cursor);
+        if (cursor < html.length) cursor += 1;
+        continue;
+      }
+      cursor += 1;
+    }
+    if (cursor < html.length) cursor += 1;
+  }
+
+  return marked;
 }
 
 /** 属性名匹配（要求前置空白或串首，避免 `data-colspan` / `aria-colspan` 被误识别）。 */
@@ -131,6 +166,7 @@ function scanTableTree(html: string): ParsedTable[] {
   const roots: ParsedTable[] = [];
   const stack: ParsedTable[] = [];
   const masked = maskOpaqueHtml(html);
+  const quotedAttributeRanges = markQuotedAttributeRanges(masked);
   let groupSeq = 0;
 
   const closeCell = (table: ParsedTable, endPos: number): void => {
@@ -178,6 +214,8 @@ function scanTableTree(html: string): ParsedTable[] {
   TABLE_TAG_RE.lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = TABLE_TAG_RE.exec(masked)) !== null) {
+    // `<div title="<table>...">`、`<textarea>...` 内的伪标签不作为表格解析。
+    if (quotedAttributeRanges[match.index]) continue;
     const closing = match[1] === '/';
     const name = match[2].toLowerCase();
     const attrs = match[3] ?? '';
@@ -309,11 +347,16 @@ function buildTableGrid(table: ParsedTable, html: string): TableGrid {
       }
 
       let rowspan = declaredRowspan ?? 1;
+      const lastRowInGroup = groupLastRow.get(table.rows[r].group) ?? rowLimit - 1;
       if (rowspan === 0) {
-        const lastRow = groupLastRow.get(table.rows[r].group) ?? rowLimit - 1;
-        rowspan = lastRow - r + 1;
+        rowspan = lastRowInGroup - r + 1;
       }
-      rowspan = Math.min(Math.max(rowspan, 1), MAX_CELL_SPAN, rowLimit - r);
+      // rowspan 不能跨行组：显式值与 rowspan=0 都必须裁剪到当前行组末尾。
+      rowspan = Math.min(
+        Math.max(rowspan, 1),
+        MAX_CELL_SPAN,
+        lastRowInGroup - r + 1,
+      );
       if (rowspanMatch && (declaredRowspan === null || declaredRowspan === 0)) {
         pushSpanFix(spanFixes, cell, rowspanMatch, rowspan);
       }
@@ -445,7 +488,7 @@ export function injectTableWidthsToHtml(
   html: string,
   totalWidthPx: number = DEFAULT_TABLE_WIDTH_PX
 ): string {
-  if (!html || !html.includes('<table')) return html;
+  if (!html || !/<table\b/i.test(html)) return html;
 
   const tables = scanTableTree(html);
   if (tables.length === 0) return html;

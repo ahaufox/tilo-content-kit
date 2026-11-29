@@ -90,6 +90,44 @@ describe('injectTableWidthsToHtml 不可信 HTML 边界加固', () => {
     expect(cellColwidth(cells[1])).toEqual([String(widths[1])]);
   });
 
+  it('大写 TABLE/TR/TD 也参与列宽注入', () => {
+    const html = `<TABLE><TR><TD>A</TD><TD>B</TD></TR></TABLE>`;
+    const table = parseHtml(injectTableWidthsToHtml(html, 600)).querySelector(
+      'table',
+    ) as HTMLTableElement;
+    expect(ownColwidth(table)).toHaveLength(2);
+    expect(table.querySelectorAll('td')).toHaveLength(2);
+  });
+
+  it('显式 rowspan 不跨 tbody 行组，后续行组从首列重新开始', () => {
+    const html = `
+      <table>
+        <tbody><tr><td rowspan="2">A</td><td>B</td></tr></tbody>
+        <tbody><tr><td>C</td></tr></tbody>
+      </table>`;
+    const table = parseHtml(injectTableWidthsToHtml(html, 600)).querySelector(
+      'table',
+    ) as HTMLTableElement;
+    const widths = ownColwidth(table);
+    const cells = table.querySelectorAll('td');
+    expect(cellColwidth(cells[2])).toEqual([String(widths[0])]);
+  });
+
+  it('属性值与 textarea 内的 <table> 不被改写', () => {
+    const html = `
+      <div title="<table><tr><td>x</td></tr></table>">T</div>
+      <textarea><table><tr><td>y</td></tr></table></textarea>
+      <table><tr><td>真实表格</td><td>B</td></tr></table>`;
+    const output = injectTableWidthsToHtml(html, 600);
+
+    expect(output).toContain('title="<table><tr><td>x</td></tr></table>"');
+    expect(output).toContain('<textarea><table><tr><td>y</td></tr></table></textarea>');
+
+    const container = parseHtml(output);
+    expect(container.querySelectorAll('table')).toHaveLength(1);
+    expect(container.querySelector('table')?.getAttribute('colwidth')).not.toBeNull();
+  });
+
   it('嵌套表格各自独立注入，外层不被内层 </table> 截断', () => {
     const html = `
       <table>

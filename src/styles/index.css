@@ -212,6 +212,19 @@
   font-size: 0.75rem;
 }
 
+/* 编辑态表格按 colgroup 的像素列宽渲染。
+   若继续强制 min/max-width:100%，拖动单列边界时浏览器会把宽度差
+   按比例摊给其他列，造成“拖右侧、左侧也变”；超宽时交给 Tiptap
+   的 .tableWrapper 横向滚动，保持未拖拽列的原宽度。 */
+:where(.tk-editor-content, .tk-editor) table {
+  min-width: 0;
+  max-width: none;
+}
+
+:where(.tk-editor-content, .tk-editor) .tableWrapper {
+  overflow-x: auto;
+}
+
 :where(.tk-content, .tk-editor-content, .tk-editor) thead {
   background: var(--tk-surface-low);
   color: var(--tk-text-main);

@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:b64560b0530a8fe4 -->
+<!-- 类型摘要 sha256:3478f4084f4ba444 -->
 
 ## 运行时导出符号
 
@@ -66,7 +66,7 @@ interface IncompleteComponentProps {
 /** 按未闭合种类映射的骨架组件。 */
 type IncompleteMarkdownComponentMap = Partial<Record<IncompleteKind, React__default.ComponentType<IncompleteComponentProps>>>;
 /**
- * 自定义标签组件：children 为标签内文，attributes 为净化后的字符串键值。
+ * 自定义标签组件：children 为标签内文，attributes 为移除事件、style 与危险 URL 后的字符串键值。
  *
  * 块级标签（独占段落或跨行）由 `div` 分派，行内标签由 `span` 分派；
  * 行内场景请返回行内元素（如 span），否则会触发 HTML 嵌套警告。

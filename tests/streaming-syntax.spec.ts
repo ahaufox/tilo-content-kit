@@ -102,6 +102,58 @@ describe('completeIncompleteMarkdown — 补全与转义', () => {
   });
 });
 
+describe('阻断回归 — 流式边界', () => {
+  it('未闭合链接不在尾部时保留后续正文', () => {
+    const src = '见[法条](https://exa\n\n后续段落';
+    const out = completeIncompleteMarkdown(src);
+    expect(out).toContain('见法条');
+    expect(out).toContain('后续段落');
+    expect(out).not.toContain('](');
+  });
+
+  it('同一行残链后的正文也不丢', () => {
+    const out = completeIncompleteMarkdown('见[法条](https://exa 后续');
+    expect(out).toBe('见法条 后续');
+  });
+
+  it('代码围栏内的表格分隔行不被改写', () => {
+    const src = '```\n|---\n```';
+    expect(completeIncompleteMarkdown(src)).toBe(src);
+    expect(scanIncompleteMarkdown(src).some((range) => range.kind === 'table')).toBe(false);
+  });
+
+  it('缩进代码内的表格行不被改写', () => {
+    const src = '    | A | B |\n    |---';
+    expect(completeIncompleteMarkdown(src)).toBe(src);
+  });
+
+  it('列表 / 标题 / 引用 / 表格行之间不跨块配对', () => {
+    const cases = [
+      '- **a\n- **b**',
+      '# **a\n# **b**',
+      '> **a\n> **b**',
+      '| **a |\n| **b** |',
+    ];
+    for (const src of cases) {
+      expect(completeIncompleteMarkdown(src), src).toBe(src);
+    }
+  });
+
+  it('完整分隔行不重建，残缺分隔行保留已有对齐', () => {
+    const completeNoTrailing = '| A | B |\n|---|---\n| 1 | 2 |';
+    const completeWithTrailing = '| A | B |\n| --- | ---\n| 1 | 2 |';
+    expect(completeIncompleteMarkdown(completeNoTrailing)).toBe(completeNoTrailing);
+    expect(completeIncompleteMarkdown(completeWithTrailing)).toBe(completeWithTrailing);
+    expect(completeIncompleteMarkdown('| A | B |\n|:--')).toBe('| A | B |\n| :-- | --- |');
+  });
+
+  it('粗体内落单 * 补全后幂等，不反复追加 ***', () => {
+    const once = completeIncompleteMarkdown('**a *b');
+    expect(once).toBe('**a \\*b**');
+    expect(completeIncompleteMarkdown(once)).toBe(once);
+  });
+});
+
 describe('逐前缀幂等 — 样例文档任意切片', () => {
   const SAMPLE = [
     '# 标题',

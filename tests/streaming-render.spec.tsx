@@ -17,6 +17,15 @@ describe('批次 1 — 渲染层接口', () => {
     expect(container.textContent).not.toContain('**');
   });
 
+  it('未闭合链接后接段落时保留后续正文', () => {
+    const { container } = render(
+      <StreamingMarkdown content={'见[法条](https://exa\n\n后续段落'} />
+    );
+    expect(container.textContent).toContain('见法条');
+    expect(container.textContent).toContain('后续段落');
+    expect(container.textContent).not.toContain('](');
+  });
+
   it('hasNextChunk=false 时与静态渲染 innerHTML 一致且无流式属性', () => {
     const src = '这是**加粗';
     const { container: staticBox } = render(<MarkdownContent content={src} />);
@@ -143,6 +152,30 @@ describe('批次 3 — tail / 动画 / useStreaming', () => {
       expect(result.current.displayed).toBe('第一句。');
       act(() => vi.advanceTimersByTime(10));
       expect(result.current.displayed).toBe('第一句。第二句。');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('useStreaming 连续追加时持续推进，不被 source 变化重置', () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = renderHook(
+        ({ text }: { text: string }) => useStreaming(text, { intervalMs: 16 }),
+        { initialProps: { text: '' } }
+      );
+      let text = '';
+      for (let i = 0; i < 10; i += 1) {
+        text += 'a';
+        act(() => {
+          rerender({ text });
+          vi.advanceTimersByTime(10);
+        });
+      }
+      expect(result.current.displayed.length).toBeGreaterThan(0);
+      act(() => vi.advanceTimersByTime(300));
+      expect(result.current.displayed).toBe(text);
+      expect(result.current.isPending).toBe(false);
     } finally {
       vi.useRealTimers();
     }

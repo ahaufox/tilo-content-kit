@@ -63,6 +63,8 @@ interface ScanMasks {
   fence: Uint8Array;
   /** 1 = 行内代码内（含反引号），其他标记扫描跳过。 */
   code: Uint8Array;
+  /** 1 = 缩进代码块（4 空格 / Tab 起始），其他标记扫描跳过。 */
+  indented: Uint8Array;
   /** 1 = 被反斜杠转义的字符，不作为标记起点。 */
   escape: Uint8Array;
 }
@@ -96,6 +98,7 @@ function maskRange(mask: Uint8Array, from: number, to: number): void {
 function buildMasks(src: string, lines: MarkdownLine[]): { masks: ScanMasks; prefixRanges: IncompleteRange[] } {
   const fence = new Uint8Array(src.length);
   const code = new Uint8Array(src.length);
+  const indented = new Uint8Array(src.length);
   const escape = new Uint8Array(src.length);
   const prefixRanges: IncompleteRange[] = [];
 
@@ -135,6 +138,13 @@ function buildMasks(src: string, lines: MarkdownLine[]): { masks: ScanMasks; pre
       marker,
       close: `${src.endsWith('\n') ? '' : '\n'}${marker}`,
     });
+  }
+
+  // 缩进代码块：4 空格 / Tab 起始行。列表续行也可能缩进，
+  // 但流式补全宁可少补也不改写代码内容，因此统一跳过。
+  for (const line of lines) {
+    if (fence[line.start]) continue;
+    if (/^(?: {4}|\t)/.test(line.text)) maskRange(indented, line.start, line.end);
   }
 
   // 反斜杠转义：被转义字符不参与标记判定（先于行内代码计算）。
@@ -181,11 +191,28 @@ function buildMasks(src: string, lines: MarkdownLine[]): { masks: ScanMasks; pre
     }
   }
 
-  return { masks: { fence, code, escape }, prefixRanges };
+  return { masks: { fence, code, indented, escape }, prefixRanges };
 }
 
 function isMasked(masks: ScanMasks, index: number): boolean {
-  return masks.fence[index] === 1 || masks.code[index] === 1 || masks.escape[index] === 1;
+  return (
+    masks.fence[index] === 1 ||
+    masks.code[index] === 1 ||
+    masks.indented[index] === 1 ||
+    masks.escape[index] === 1
+  );
+}
+
+/** 行首是否开启新的块级容器：列表项、标题、引用、表格行、分隔线。 */
+function startsBlock(line: MarkdownLine): boolean {
+  const text = line.text.trimStart();
+  if (!text) return false;
+  if (/^#{1,6}(?:\s|$)/.test(text)) return true;
+  if (/^>/.test(text)) return true;
+  if (/^(?:[-*+]|\d+[.)])\s+/.test(text)) return true;
+  if (/^\|/.test(text)) return true;
+  if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(text)) return true;
+  return false;
 }
 
 /** 扫描成对标记；段落（空行）重置，尾部落单者记为未闭合。 */
@@ -201,10 +228,12 @@ function scanPairedMarker(
   const isSingleStar = marker === '*';
 
   for (const line of lines) {
-    if (!line.text.trim()) {
+    const fenced = masks.fence[line.start] === 1;
+    const indented = masks.indented[line.start] === 1;
+    if (!line.text.trim() || fenced || indented || startsBlock(line)) {
       open = null;
-      continue;
     }
+    if (fenced || indented) continue;
     let i = line.start;
     while (i <= line.end - marker.length) {
       if (!src.startsWith(marker, i) || isMasked(masks, i)) {
@@ -256,6 +285,29 @@ function scanPairedMarker(
       };
     }
   }
+  // 粗体内还有落单的 * 时，直接补 ** 会让它在下一轮被当成新的 italic opener，
+  // 造成 *** 越补越多。把最后一个落单 * 转义为字面量，保证补全幂等。
+  if (kind === 'bold') {
+    const singles: number[] = [];
+    for (let j = open + marker.length; j < src.length; j += 1) {
+      if (src[j] !== '*' || isMasked(masks, j)) continue;
+      if (src[j - 1] === '*' || src[j + 1] === '*') continue;
+      singles.push(j);
+    }
+    if (singles.length % 2 === 1) {
+      const at = singles[singles.length - 1];
+      const content = src.slice(open + marker.length);
+      const rel = at - (open + marker.length);
+      return {
+        kind,
+        start: open,
+        end: src.length,
+        marker,
+        close: '',
+        replacement: `${marker}${content.slice(0, rel)}\\${content.slice(rel)}${marker}`,
+      };
+    }
+  }
   return { kind, start: open, end: src.length, marker, close: marker };
 }
 
@@ -275,7 +327,17 @@ function scanLinks(src: string, masks: ScanMasks, opts: StreamingSyntaxOptions):
     if (isMasked(masks, closeBracket)) continue;
     const closeParen = src.indexOf(')', closeBracket + 2);
     if (closeParen !== -1 && closeParen < lineEnd) continue; // 完整链接
-    const end = src.length;
+    // 只处理当前行上的残链：目标地址在空白 / 行尾结束，后续正文必须保留。
+    // 旧实现把 end 固定为 src.length，链接后面换行再接正文时会把整段正文丢掉。
+    const destStart = closeBracket + 2;
+    let end = lineEnd;
+    for (let j = destStart; j < lineEnd; j += 1) {
+      if (/\s/.test(src[j])) {
+        end = j;
+        break;
+      }
+    }
+    if (end <= i) continue;
     const segment = src.slice(i, end);
     const isImage = src[i - 1] === '!';
     // 未闭合链接/图片只保留标签文本：不暴露半截 URL，也不让 GFM 自动链接残链。
@@ -290,29 +352,45 @@ function scanLinks(src: string, masks: ScanMasks, opts: StreamingSyntaxOptions):
       close: '',
       replacement,
     });
-    break; // 只有尾部未闭合链接有意义
+    i = Math.max(i, end - 1);
   }
   return ranges;
 }
 
-function scanTableSeparator(src: string, lines: MarkdownLine[]): IncompleteRange | null {
+function parseSeparatorCells(row: string): string[] {
+  return row
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
+function isValidSeparatorCell(cell: string): boolean {
+  return /^:?-{1,}:?$/.test(cell);
+}
+
+function scanTableSeparator(lines: MarkdownLine[], masks: ScanMasks): IncompleteRange | null {
   for (let li = lines.length - 1; li >= 1; li -= 1) {
     const line = lines[li];
+    if (isMasked(masks, line.start)) continue;
     const trimmed = line.text.trim();
-    if (!trimmed.startsWith('|') || trimmed.endsWith('|')) continue;
+    if (!trimmed.startsWith('|')) continue;
     if (!SEPARATOR_RE.test(trimmed) || !trimmed.includes('-')) continue;
-    // 找一个最近的非空头部行，据其列数重建分隔行。
-    let header = '';
-    for (let h = li - 1; h >= 0; h -= 1) {
-      if (lines[h].text.trim()) {
-        header = lines[h].text.trim();
-        break;
-      }
-    }
-    if (!header) continue;
-    const cellCount = header.replace(/^\||\|$/g, '').split('|').length;
+    // 表头与分隔行必须相邻；跨空行不是合法表格。
+    const headerLine = lines[li - 1];
+    if (!headerLine.text.trim() || isMasked(masks, headerLine.start)) continue;
+    const header = headerLine.text.trim();
+    if (!header.includes('|')) continue;
+    const cellCount = parseSeparatorCells(header).length;
     if (cellCount < 1) continue;
-    const built = `| ${Array.from({ length: cellCount }, () => '---').join(' | ')} |`;
+    const cells = parseSeparatorCells(trimmed);
+    // 已经是与表头同列数、且每个 cell 合法的完整分隔行：不要改写。
+    // 这样 `|---|---`、`| --- | ---` 等合法无尾竖线写法不会被误判为残缺。
+    if (cells.length === cellCount && cells.every(isValidSeparatorCell)) continue;
+    const built = `| ${Array.from({ length: cellCount }, (_, index) => {
+      const cell = cells[index];
+      return cell && isValidSeparatorCell(cell) ? cell : '---';
+    }).join(' | ')} |`;
     return {
       kind: 'table',
       start: line.start + (line.text.length - line.text.trimStart().length),
@@ -384,7 +462,7 @@ export function scanIncompleteMarkdown(src: string, opts: StreamingSyntaxOptions
   }
 
   ranges.push(...scanLinks(src, masks, opts));
-  const table = scanTableSeparator(src, lines);
+  const table = scanTableSeparator(lines, masks);
   if (table) ranges.push(table);
   ranges.push(...scanCustomTags(src, masks, opts.customTags ?? []));
 

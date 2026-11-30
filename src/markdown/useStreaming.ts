@@ -44,40 +44,61 @@ export function useStreaming(source: string, options: UseStreamingOptions = {}):
   const progressRef = React.useRef(0);
   const displayedRef = React.useRef(displayed);
   const sourceRef = React.useRef(source);
+  const enabledRef = React.useRef(enabled);
+  const optionsKeyRef = React.useRef(`${unit}:${intervalMs}`);
   sourceRef.current = source;
+  enabledRef.current = enabled;
 
   React.useEffect(() => {
     if (!enabled) {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
       progressRef.current = source.length;
       displayedRef.current = source;
       setDisplayed(source);
       return;
     }
-    // 源回退 / 内容被替换时重新起跑；纯追加则保留已有进度。
+
+    const optionsKey = `${unit}:${intervalMs}`;
+    if (optionsKey !== optionsKeyRef.current) {
+      optionsKeyRef.current = optionsKey;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    // 源回退 / 内容被替换时重新起跑；纯追加则保留已有进度与既有 timer。
     if (source.length < progressRef.current || !source.startsWith(displayedRef.current)) {
       progressRef.current = 0;
       displayedRef.current = '';
       setDisplayed('');
     }
-    let cancelled = false;
-    const tick = () => {
-      if (cancelled) return;
-      const target = sourceRef.current;
-      if (progressRef.current >= target.length) return;
-      const nextLen = nextBoundary(target, progressRef.current, unit);
-      progressRef.current = nextLen;
-      const next = target.slice(0, nextLen);
-      displayedRef.current = next;
-      setDisplayed(next);
-      if (nextLen < target.length) timerRef.current = setTimeout(tick, intervalMs);
-    };
-    timerRef.current = setTimeout(tick, intervalMs);
-    return () => {
-      cancelled = true;
+    if (source.length > progressRef.current && !timerRef.current) {
+      const tick = () => {
+        timerRef.current = null;
+        if (!enabledRef.current) return;
+        const target = sourceRef.current;
+        if (progressRef.current >= target.length) return;
+        const nextLen = nextBoundary(target, progressRef.current, unit);
+        progressRef.current = nextLen;
+        const next = target.slice(0, nextLen);
+        displayedRef.current = next;
+        setDisplayed(next);
+        if (nextLen < target.length) {
+          timerRef.current = setTimeout(tick, intervalMs);
+        }
+      };
+      timerRef.current = setTimeout(tick, intervalMs);
+    }
+  }, [source, enabled, unit, intervalMs]);
+
+  // 卸载时只清理 timer；source 变化不再 cleanup 并重建，避免连续增量永远等不到 tick。
+  React.useEffect(
+    () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = null;
-    };
-  }, [source, enabled, unit, intervalMs]);
+    },
+    []
+  );
 
   const flush = React.useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);

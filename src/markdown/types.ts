@@ -20,7 +20,7 @@ export type IncompleteMarkdownComponentMap = Partial<
 >;
 
 /**
- * 自定义标签组件：children 为标签内文，attributes 为净化后的字符串键值。
+ * 自定义标签组件：children 为标签内文，attributes 为移除事件、style 与危险 URL 后的字符串键值。
  *
  * 块级标签（独占段落或跨行）由 `div` 分派，行内标签由 `span` 分派；
  * 行内场景请返回行内元素（如 span），否则会触发 HTML 嵌套警告。

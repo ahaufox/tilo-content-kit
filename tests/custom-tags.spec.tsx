@@ -157,6 +157,27 @@ describe('自定义标签 — remark 层渲染', () => {
     expect((captured?.big ?? '').length).toBe(1024);
   });
 
+  it('危险 URL 与 style 属性被丢弃，安全 data 属性保留', () => {
+    let captured: Record<string, string> | undefined;
+    const Probe = ({ attributes, children }: CustomTagProps) => {
+      captured = attributes;
+      return <div>{children}</div>;
+    };
+    render(
+      <MarkdownContent
+        content={'<think href="javascript:alert(1)" style="color:red" src="java&#x73;cript:alert(1)" formaction="vbscript:msgbox(1)" data-id="7" data-url="https://example.com">推理</think>'}
+        customTags={['think']}
+        customTagComponents={{ think: Probe }}
+      />
+    );
+    expect(captured?.href).toBeUndefined();
+    expect(captured?.style).toBeUndefined();
+    expect(captured?.src).toBeUndefined();
+    expect(captured?.formaction).toBeUndefined();
+    expect(captured?.['data-id']).toBe('7');
+    expect(captured?.['data-url']).toBe('https://example.com');
+  });
+
   it('customTags 为空时不解析任何标签', () => {
     const { container } = render(<MarkdownContent content={'<think>推理</think>'} />);
     expect(container.textContent).toContain('<think>推理</think>');

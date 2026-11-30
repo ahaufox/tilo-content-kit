@@ -11,7 +11,8 @@
  *      按 text + break 呈现；行内标签内文保留原有 mdast（粗体 / 链接等）。
  *
  * 安全边界：只接受白名单标签名；属性仅保留字符串键值（布尔属性值为空串），
- * 丢弃 `on*` 事件属性，限制属性数量与值长度；属性以 JSON 字符串写入
+ * 丢弃 `on*` 事件属性、`style` / `srcdoc` / `srcset`，以及 `javascript:` /
+ * `vbscript:` / `data:` 等危险 URL scheme；限制属性数量与值长度；属性以 JSON 字符串写入
  * `data-tk-attrs`，由宿主组件解释，不直接展开到 DOM。
  */
 interface MutableNode {
@@ -61,6 +62,43 @@ const ATTR_RE =
 
 const MAX_ATTRIBUTES = 32;
 const MAX_ATTRIBUTE_VALUE_LENGTH = 1024;
+const BLOCKED_ATTRIBUTES = new Set(['style', 'srcdoc', 'srcset']);
+const URL_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'xlink:href',
+  'action',
+  'formaction',
+  'poster',
+  'cite',
+  'background',
+]);
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : '';
+    })
+    .replace(/&#(\d+);?/g, (_, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : '';
+    })
+    .replace(/&colon;/gi, ':')
+    .replace(/&tab;/gi, '\t')
+    .replace(/&newline;/gi, '\n');
+}
+
+function isSafeUrl(value: string): boolean {
+  const normalized = decodeEntities(value)
+    .replace(/[\u0000-\u0020\u007f]+/g, '')
+    .toLowerCase();
+  return !/^(?:javascript|vbscript|data):/.test(normalized);
+}
 
 function normalizeName(name: string): string {
   return name.toLowerCase();
@@ -74,9 +112,11 @@ function parseAttributes(raw: string | undefined): Record<string, string> {
   let match: RegExpExecArray | null;
   while ((match = ATTR_RE.exec(raw)) !== null) {
     const name = match[1];
+    const lower = name.toLowerCase();
     const rawValue = match[3] ?? match[4] ?? match[5] ?? '';
-    // 事件属性一律丢弃：即便宿主组件把 attributes 展开，也不会绑定回调
-    if (/^on/i.test(name)) continue;
+    // 事件属性、样式与可执行 URL 一律丢弃；宿主即使直接展开 attributes 也不会触发脚本。
+    if (/^on/i.test(lower) || BLOCKED_ATTRIBUTES.has(lower)) continue;
+    if (URL_ATTRIBUTES.has(lower) && !isSafeUrl(rawValue)) continue;
     if (count >= MAX_ATTRIBUTES) break;
     attributes[name] = rawValue.slice(0, MAX_ATTRIBUTE_VALUE_LENGTH);
     count += 1;

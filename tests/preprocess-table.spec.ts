@@ -50,4 +50,22 @@ describe('preprocessMarkdownTable 表格防御性预处理', () => {
     const result = preprocessMarkdownTable(text);
     expect(result).toBe('前置段落\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n后置段落');
   });
+
+  it('普通含管道符文本不应被误判为表格行', () => {
+    const text = 'A | B\nC | D';
+    expect(preprocessMarkdownTable(text)).toBe(text);
+  });
+
+  it('表格前后已有空行时不重复补充空行', () => {
+    const text = '前置\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n后置';
+    expect(preprocessMarkdownTable(text)).toBe(text);
+  });
+
+  it('超长单元格行按行处理且首尾隔离结果稳定', () => {
+    const row = `| ${Array.from({ length: 300 }, (_, i) => `c${i}`).join(' | ')} |`;
+    const text = `前置\n${row}\n后置`;
+    const result = preprocessMarkdownTable(text);
+    expect(result).toContain(`前置\n\n${row}`);
+    expect(result).toContain(`${row}\n\n后置`);
+  });
 });

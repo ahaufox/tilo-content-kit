@@ -9,6 +9,18 @@
  */
 
 /**
+ * 判断整行是否为 Markdown 表格行：以 `|` 开头和结尾，且中间至少有一个非管道字符。
+ * 逐行做 O(n) 线性判定，避免 `(\|(?:\s*[^|\n]+\s*\|)+)` 嵌套重复量词回溯。
+ */
+function isTableRowLine(line: string): boolean {
+  const trimmed = line.replace(/[ \t\r]+$/, '');
+  if (trimmed.length < 3 || !trimmed.startsWith('|') || !trimmed.endsWith('|')) {
+    return false;
+  }
+  return /[^|]/.test(trimmed.slice(1, -1));
+}
+
+/**
  * 防御性预处理函数：规整 Markdown 表格缺失换行符/粘连异常及单元格换行标签
  *
  * @param text 待处理的 Markdown 原文本
@@ -16,6 +28,8 @@
  */
 export function preprocessMarkdownTable(text: string): string {
   if (!text || typeof text !== 'string') return text;
+  // 快速短路：不含管道符的普通文本无需进入任何正则扫描
+  if (!text.includes('|')) return text;
   let result = text;
 
   // 1. 修复粘连表格行：
@@ -30,11 +44,37 @@ export function preprocessMarkdownTable(text: string): string {
   // 1.c 无空格紧挨的双竖线粘连（如 '|| a |' 或 '|| ---'）
   result = result.replace(/\|\|(?=\s*(?:[-:]{2,}|[^\s|\n]))/g, '|\n|');
 
-  // 2. 确保表格开头行之前（非表格行）且紧挨着文本时，补充空行以符合块级隔离规范
-  result = result.replace(/([^\n|])\n(\|(?:\s*[^|\n]+\s*\|)+)/g, '$1\n\n$2');
+  // 2/3. 确保表格首尾行与相邻普通文本之间有空行隔离（逐行扫描，消除嵌套重复量词）
+  const lines = result.split('\n');
+  const normalizedLines: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const prev = i > 0 ? lines[i - 1] : '';
+    const next = i + 1 < lines.length ? lines[i + 1] : '';
 
-  // 3. 确保表格结尾行之后（紧挨着普通文本）时，补充空行
-  result = result.replace(/(\|(?:\s*[^|\n]+\s*\|)+)\n([^\n|])/g, '$1\n\n$2');
+    // 表格开头行之前是普通文本：补一个空行
+    const prevTrimmed = prev.replace(/[ \t\r]+$/, '');
+    if (
+      isTableRowLine(line) &&
+      prevTrimmed.length > 0 &&
+      !isTableRowLine(prev) &&
+      !prevTrimmed.endsWith('|')
+    ) {
+      normalizedLines.push('');
+    }
+
+    normalizedLines.push(line);
+
+    // 表格结尾行之后紧跟普通文本：补一个空行
+    if (
+      isTableRowLine(line) &&
+      next.trim().length > 0 &&
+      !next.startsWith('|')
+    ) {
+      normalizedLines.push('');
+    }
+  }
+  result = normalizedLines.join('\n');
 
   // 4. 规范化表格行内的各类变体换行标签（如 <br >、&lt;br&gt;、<br/> 等），规整为标准 <br>
   // 仅在包含管道符的表格行中执行替换，避免波及普通行或行外代码

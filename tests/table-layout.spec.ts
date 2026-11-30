@@ -5,6 +5,7 @@ import {
   calculateTableColumnWidths,
   DEFAULT_TABLE_WIDTH_PX,
   INDEX_COL_WIDTH_PX,
+  READABLE_MIN_COL_WIDTH_PX,
 } from '../src/content/table-layout';
 import { injectTableWidthsToHtml } from '../src/content/table-html-inject';
 
@@ -59,6 +60,20 @@ describe('table-layout 表格宽度智能控制算法', () => {
       expect(analysis.minWidths[0]).toBeCloseTo(22 * 3.072 + 14.4, 1);
       expect(analysis.minWidths[0]).toBeGreaterThan(48);
     });
+
+    it('数据行出现正文时抬升列宽下限，纯短值列保持紧凑', () => {
+      const rows = [
+        ['编号', '证据名称', '证据来源', '页码'],
+        ['1', '劳动合同', '原告持有双方签章合同', '1'],
+        ['2', '银行流水', '招商银行出具的电子回单', '2'],
+      ];
+      const analysis = analyzeTableColumnDetails(rows);
+      // 证据来源承载正文 → 可读下限
+      expect(analysis.minWidths[2]).toBeGreaterThanOrEqual(READABLE_MIN_COL_WIDTH_PX);
+      // 编号列（序号类）与页码列（短值）不受影响
+      expect(analysis.minWidths[0]).toBe(40);
+      expect(analysis.minWidths[3]).toBeLessThan(READABLE_MIN_COL_WIDTH_PX);
+    });
   });
 
   describe('calculateTableColumnWidths 列宽求解计算', () => {
@@ -108,6 +123,40 @@ describe('table-layout 表格宽度智能控制算法', () => {
       expect(widths[5]).toBeLessThan(70);
       // 证明目的列 (4) 占比最高
       expect(widths[4]).toBe(Math.max(...widths));
+    });
+
+    it('6 列证据目录：承载正文的窄列不低于可读下限，杜绝一字一行', () => {
+      const rows = [
+        ['编号', '证据名称', '证据来源', '独立证明', '组合证明', '页码'],
+        ['1', '《长期供货合同》（2010年3月18日）', '-', '证明力唯公司与三雄灯饰公司于2010年3月18日建立长期照明产品供货关系，约定按实际发货量计价、每月5日对账、10日付款及质保条件。', '-', '1'],
+        ['2', '《长期供货合同》（2011年4月8日）', '原告持有双方签章合同', '证明双方于2011年4月8日续签长期供货合同，约定按发货量计价、每月25日对账、次月25日付款。', '-', '2'],
+        ['3', '《长期供货合同》（2013年3月5日）', '-', '证明双方于2013年3月5日再次签订长期供货合同，约定每月30日对账、次月5日付款及产品质保期限。', '共同证明双方连续多年以书面合同约定长期供货关系', '3'],
+      ];
+      const widths = calculateTableColumnWidths(rows, DEFAULT_TABLE_WIDTH_PX);
+      expect(widths.length).toBe(6);
+      expect(widths.reduce((sum, w) => sum + w, 0)).toBe(DEFAULT_TABLE_WIDTH_PX);
+
+      // 编号列保持紧凑；证据来源/组合证明承载正文，列宽不得低于可读下限
+      expect(widths[0]).toBe(INDEX_COL_WIDTH_PX);
+      expect(widths[2]).toBeGreaterThanOrEqual(READABLE_MIN_COL_WIDTH_PX);
+      expect(widths[4]).toBeGreaterThanOrEqual(READABLE_MIN_COL_WIDTH_PX);
+      // 页码列仅数字，保持紧凑，不参与可读下限抬升
+      expect(widths[5]).toBeLessThan(60);
+      // 独立证明仍为最宽列，正文主体不被配角列反超
+      expect(widths[3]).toBe(Math.max(...widths));
+    });
+
+    it('正文列可读下限按均分额封顶，多列表格仍精确吻合版心宽度', () => {
+      const rows = [
+        ['序号', '证据名称', '证据来源', '证据类型', '证明目的', '页码', '原件/复印件', '备注'],
+        ['1', '劳动合同书', '用人单位', '书证', '证明劳动者与用人单位自2020年起存在合法有效的劳动关系', '1-5', '原件', '双方签字盖章完整'],
+        ['2', '银行工资流水', '招商银行', '书证', '证明用人单位每月实发工资金额及奖金明细', '6-12', '复印件', '加盖银行电子印章'],
+      ];
+      const widths = calculateTableColumnWidths(rows, DEFAULT_TABLE_WIDTH_PX);
+      expect(widths.reduce((sum, w) => sum + w, 0)).toBe(DEFAULT_TABLE_WIDTH_PX);
+      // 列数越多，可读下限按均分额收敛，不撑破版心
+      expect(widths[1]).toBeGreaterThanOrEqual(48);
+      expect(Math.max(...widths)).toBe(widths[4]);
     });
 
     it('保留用户显式指定的固定列宽', () => {

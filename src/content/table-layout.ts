@@ -5,10 +5,13 @@
  *   1. 智能识别表头特征（序号列紧凑化固定，保证“序号”二字及 padding 不被强制换行；短元数据列适度紧凑；长文本列弹性分配）。
  *   2. 第一行（表头）加权与防折行保底：当第一行内容长度大于数据行时，重点参考表头（赋予高密度权重），而非被数据行简单平均稀释；
  *      并根据表头字符数动态推导每列的最小安全宽度。
- *   3. 按比例分配并在总宽边界内归一化，输出精确的像素宽度数组，供 Tiptap 和富文本展示使用。
+ *   3. 内容感知的可读下限：表头推算的 min 只保证“表头不折字”，承载长正文的窄列仍会被压到 48px（中文正文一字一行）。
+ *      因此对含长文本数据行的列追加可读下限（列数过多时以均分额封顶，避免整表溢出页面）。
+ *   4. 按比例分配并在总宽边界内归一化，输出精确的像素宽度数组，供 Tiptap 和富文本展示使用。
  *
  * 变更说明：
  *   - [2026-08-16] 初始实现：对齐后端 Word 导出表格布局算法，支持智能表头识别、第一行加权与序号紧凑化
+ *   - [2026-12-01] 列宽参考数据单元格实际内容：新增可读下限，最小宽度不足时按最小宽度比例压缩而非均分
  *
  * HTML 注入（含不可信输入加固）见 `table-html-inject.ts`。
  */
@@ -43,6 +46,8 @@ export function getPrintablePageWidthPx(
 export const DEFAULT_TABLE_WIDTH_PX = getPrintablePageWidthPx();
 // 以下常量与后端 SSOT `tilo_export.docx_table_layout` 逐项对齐（英寸 × 96dpi），
 // 修改前请先跑 tests/table-layout-parity.spec.ts —— 屏幕列宽与 Word 导出列宽必须同源。
+// 例外：下方 READABLE_* 常量是仅浏览器渲染使用的可读下限（后端按 180mm 版心导出，不含该约束），
+// 不参与同源校验；若后端同步该规则，两侧需在同一次发版内对齐。
 export const INDEX_COL_WIDTH_PX = 48; // 0.50in
 export const INDEX_COL_MIN_WIDTH_PX = 40; // 0.42in
 export const INDEX_COL_MAX_WIDTH_PX = 58;
@@ -54,6 +59,12 @@ export const HEADER_WEIGHT_BOOST = 1.15;
 export const MAX_COL_RATIO = 0.55;
 export const EXTREME_OUTLIER_RATIO = 20.0;
 export const MAX_SAMPLE_ROWS = 200;
+
+// ── 内容感知的可读下限 ──────────────────────────────────────────────────────
+// 表头推算的最小宽度只按“表头字符数”计算，长正文列（如证据来源/组合证明）仍可能被压到
+// BASE_MIN_COL_WIDTH_PX（48px）；12px 正文在 28px 可用宽度下只能排 1 个字。
+export const READABLE_MIN_COL_WIDTH_PX = 88; // ≈ 4 个中文字 + 两侧内边距（12px 正文）
+export const READABLE_PROSE_CELL_UNITS = 8; // 单元格权重 ≥ 8（≈ 4 个中文字）视为正文
 
 
 
@@ -90,6 +101,9 @@ export interface ColumnAnalysis {
 
 /**
  * 深度分析表格每列的表头特征、数据密度及防折行最小安全宽度
+ *
+ * 最小宽度来源有二：① 表头字符数推算（保证表头不折字，与后端 SSOT 一致）；
+ * ② 数据行正文检测后的可读下限（浏览器渲染增补，避免长正文列被压成一字一行）。
  */
 export function analyzeTableColumnDetails(
   rows: string[][],
@@ -111,7 +125,17 @@ export function analyzeTableColumnDetails(
   const minWidths: Record<number, number> = {};
   const colTypes: Record<number, ColumnCategory> = {};
 
-  // 1. 表头语义分类 + 防折行最小安全宽度（与后端一致：先分类，再按表头长度推导 min）
+  // 1. 逐列单元格权重采样（表头在首行），供语义分类、密度与可读下限共用
+  const colLengths: number[][] = Array.from({ length: numCols }, () => []);
+  for (const row of sampleRows) {
+    for (let c = 0; c < numCols; c += 1) {
+      const cell = Array.isArray(row) && c < row.length ? row[c] : '';
+      colLengths[c].push(measureCellLength(cell));
+    }
+  }
+
+  // 2. 表头语义分类 + 防折行最小安全宽度 + 正文列可读下限
+  //    （与后端一致：先分类，再按表头长度推导 min；可读下限是本端浏览器渲染的增补约束）
   for (let cIdx = 0; cIdx < numCols; cIdx++) {
     const headerText = String(headerRow[cIdx] ?? '').trim();
     const headerLen = measureCellLength(headerText);
@@ -130,17 +154,22 @@ export function analyzeTableColumnDetails(
       colType === 'index'
         ? INDEX_COL_MIN_WIDTH_PX
         : Math.max(BASE_MIN_COL_WIDTH_PX, headerLen * CHAR_WIDTH_UNIT_PX + BASE_PADDING_PX);
-  }
 
-  // 2. 列密度：表头参与采样；超长值只截断不剔除（后端语义：min(v, threshold)）
-  const colLengths: number[][] = Array.from({ length: numCols }, () => []);
-  for (const row of sampleRows) {
-    for (let c = 0; c < numCols; c += 1) {
-      const cell = Array.isArray(row) && c < row.length ? row[c] : '';
-      colLengths[c].push(measureCellLength(cell));
+    // 数据行（跳过表头）中出现正文级内容时，列宽不得低于可读下限：
+    // 列数过多时以均分额封顶，保证所有列的下限之和不会撑破版心。
+    const dataLengths = colLengths[cIdx].slice(1);
+    const hasProse = dataLengths.reduce((max, len) => Math.max(max, len), 0) >= READABLE_PROSE_CELL_UNITS;
+    if (colType !== 'index' && hasProse) {
+      const equalShare = totalWidthPx / Math.max(numCols, 1);
+      const readableFloor = Math.min(
+        READABLE_MIN_COL_WIDTH_PX,
+        Math.max(BASE_MIN_COL_WIDTH_PX, equalShare)
+      );
+      minWidths[cIdx] = Math.max(minWidths[cIdx], readableFloor);
     }
   }
 
+  // 3. 列密度：表头参与采样；超长值只截断不剔除（后端语义：min(v, threshold)）
   for (let c = 0; c < numCols; c += 1) {
     const lengths = colLengths[c];
     if (lengths.length === 0) {
@@ -268,9 +297,11 @@ export function calculateTableColumnWidths(
   // 最小安全宽度约束
   const totalMinRequired = freeIdx.reduce((sum, idx) => sum + (minWidths[idx] || BASE_MIN_COL_WIDTH_PX), 0);
   if (totalMinRequired > freeBudget && freeIdx.length > 0) {
-    const perCol = freeBudget / freeIdx.length;
+    // 最小宽度之和已超出可用预算：按各列最小宽度等比压缩，保留列间层级。
+    // 严禁直接均分——均分会让长正文列与短标签列等宽，重新制造“一字一行”的窄列。
+    const scale = totalMinRequired > 0 ? freeBudget / totalMinRequired : 1.0;
     for (const idx of freeIdx) {
-      widths[idx] = perCol;
+      widths[idx] = (minWidths[idx] || BASE_MIN_COL_WIDTH_PX) * scale;
     }
   } else {
     // 补齐不足最小安全宽度的列，从富余列回收

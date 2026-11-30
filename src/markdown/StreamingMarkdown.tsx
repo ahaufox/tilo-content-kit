@@ -2,27 +2,51 @@
  * StreamingMarkdown — 增量/流式 Markdown 渲染容器
  *
  * 与 MarkdownContent 共用同一套 remarkPlugins / components / preprocess / 主题，
- * 仅额外支持 `isStreaming` 标志：
- *   - 增量内容由宿主把不断累积的 Markdown 字符串传入 `content`，组件无状态依赖；
- *   - 推流期间可选渲染尾部光标，提供打字机视觉反馈。
+ * 默认开启 `incompleteMarkdown='complete'` 以补全尾部未闭合语法。
+ * `isStreaming` 保留兼容但标记 @deprecated，新调用方使用 `hasNextChunk`。
  *
- * 流式未闭合边界守卫（如 citation 角标、未闭合代码块）由宿主在 `preprocess` 中处理，
- * 本组件只负责把最新 content 渲染出来。
+ * tail 可替换为任意 ReactNode 或传 false 关闭；enableAnimation 仅对加载态末块生效，
+ * 并遵循 `prefers-reduced-motion`。
  */
 import * as React from 'react';
 import { MarkdownContent, type MarkdownContentProps } from './MarkdownContent';
 
 export interface StreamingMarkdownProps extends MarkdownContentProps {
+  /** @deprecated 0.6.6 起请用 `hasNextChunk`。 */
   isStreaming?: boolean;
+  /** 尾部标记；默认 `▍`，传 false 关闭。 */
+  tail?: React.ReactNode | false;
+  /** 是否为加载态末块启用轻量动画；默认 false。 */
+  enableAnimation?: boolean;
 }
 
-export function StreamingMarkdown({ isStreaming, ...rest }: StreamingMarkdownProps) {
+export function StreamingMarkdown({
+  isStreaming,
+  hasNextChunk,
+  tail,
+  enableAnimation = false,
+  incompleteMarkdown = 'complete',
+  ...rest
+}: StreamingMarkdownProps) {
+  const effectiveHasNextChunk = hasNextChunk ?? (isStreaming !== undefined ? isStreaming : true);
   return (
-    <div data-streaming={isStreaming ? true : undefined}>
-      <MarkdownContent {...rest} />
-      {isStreaming ? (
-        <span aria-hidden data-testid="streaming-cursor" className="tk-cursor">
-          ▍
+    <div
+      data-streaming={effectiveHasNextChunk ? true : undefined}
+      data-tk-streaming={effectiveHasNextChunk ? 'loading' : undefined}
+      className={enableAnimation ? 'tk-stream tk-stream--animated' : 'tk-stream'}
+    >
+      <MarkdownContent
+        {...rest}
+        hasNextChunk={effectiveHasNextChunk}
+        incompleteMarkdown={incompleteMarkdown}
+      />
+      {effectiveHasNextChunk && tail !== false ? (
+        <span
+          aria-hidden={tail === undefined ? true : undefined}
+          data-testid="streaming-cursor"
+          className={tail === undefined ? 'tk-cursor' : 'tk-cursor tk-cursor--custom'}
+        >
+          {tail === undefined ? '▍' : tail}
         </span>
       ) : null}
     </div>

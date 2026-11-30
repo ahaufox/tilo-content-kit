@@ -341,6 +341,21 @@ body {
   gap: 8px;
 }
 
+.demo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--site-ink-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-check input {
+  margin: 0;
+  accent-color: var(--site-accent);
+}
+
 .demo-select {
   padding: 7px 10px;
   border: 1px solid var(--site-border);
@@ -389,6 +404,280 @@ body {
 
 .demo-panel.dark {
   background: var(--tk-bg, #0f172a);
+}
+
+/* 主演示的自定义标签：全部消费 --tk-*，暗色由 themeStyle 注入后自动跟随 */
+.demo-think {
+  margin: 0 0 1em;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--tk-tertiary) 38%, transparent);
+  border-radius: var(--tk-radius-block, 8px);
+  background: color-mix(in srgb, var(--tk-tertiary) 6%, transparent);
+}
+
+.demo-think-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tk-tertiary);
+}
+
+.demo-think-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tk-tertiary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tk-tertiary) 16%, transparent);
+  animation: demo-think-pulse 1.6s ease-in-out infinite;
+}
+
+.demo-think-meta {
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--tk-tertiary) 26%, transparent);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--tk-text-muted);
+}
+
+.demo-think-body {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--tk-text-muted);
+}
+
+.demo-tag-note {
+  --demo-tone: var(--tk-tertiary);
+  margin: 0 0 1em;
+  padding: 12px 14px;
+  border-left: 3px solid var(--demo-tone);
+  border-radius: 0 var(--tk-radius-block, 8px) var(--tk-radius-block, 8px) 0;
+  background: color-mix(in srgb, var(--demo-tone) 8%, transparent);
+}
+
+.demo-tag-note--warning {
+  --demo-tone: #b45309;
+}
+
+.demo-tag-note--info {
+  --demo-tone: var(--tk-tertiary);
+}
+
+.demo-tag-note-title {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tk-text-main);
+}
+
+.demo-tag-note-body {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--tk-text-muted);
+}
+
+.demo-cite {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0 3px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--tk-tertiary) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tk-tertiary) 8%, transparent);
+  color: var(--tk-tertiary);
+  font-size: 0.78em;
+  line-height: 1.5;
+  vertical-align: 0.12em;
+  white-space: nowrap;
+}
+
+.demo-cite sup {
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+/* 文档内嵌表格：拖列宽 + 合并/拆分 */
+.table-playground {
+  margin: 0 0 1.25em;
+  border: 1px solid color-mix(in srgb, var(--tk-border) 75%, transparent);
+  border-radius: var(--tk-radius-block, 8px);
+  background: var(--tk-card);
+  overflow: hidden;
+}
+
+.table-playground-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tk-border) 55%, transparent);
+  background: var(--tk-surface-low);
+}
+
+.table-playground-head strong {
+  display: block;
+  font-size: 12px;
+  color: var(--tk-text-main);
+}
+
+.table-playground-head span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--tk-text-muted);
+}
+
+.table-playground-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.table-playground-btn {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--tk-border) 70%, transparent);
+  border-radius: var(--tk-radius-chip, 4px);
+  background: var(--tk-bg);
+  color: var(--tk-text-body);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.table-playground-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.table-playground-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--tk-text-muted);
+}
+
+.table-playground-body {
+  padding: 2px 12px 8px;
+  overflow-x: auto;
+}
+
+.table-playground-content {
+  min-height: 170px;
+  padding: 8px 0 4px;
+}
+
+.table-playground .tableWrapper {
+  position: relative;
+  overflow-x: auto;
+}
+
+.table-playground th,
+.table-playground td {
+  position: relative;
+}
+
+/* 默认可见的列把手：每个单元格右缘都有一条细握柄，悬停时加粗变主题色。
+   视觉把手只是提示，实际拖拽仍由 prosemirror-tables 的 columnResizing 处理。 */
+.table-playground th::before,
+.table-playground td::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: -2px;
+  bottom: 6px;
+  width: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tk-text-muted) 55%, transparent);
+  opacity: 0.9;
+  pointer-events: auto;
+  cursor: col-resize;
+  z-index: 4;
+  transition: width 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.table-playground th:hover::before,
+.table-playground td:hover::before {
+  width: 7px;
+  background: var(--tk-tertiary);
+  opacity: 1;
+}
+
+.table-playground .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--tk-tertiary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tk-card) 65%, transparent);
+  z-index: 5;
+  pointer-events: none;
+}
+.table-playground th.selectedCell::after,
+.table-playground td.selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--tk-tertiary) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tk-tertiary) 52%, transparent);
+  pointer-events: none;
+}
+
+.demo-skeleton {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 2px;
+  vertical-align: middle;
+}
+
+.demo-skeleton span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tk-text-muted);
+  animation: demo-skeleton-bounce 1.2s ease-in-out infinite;
+}
+
+.demo-skeleton span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.demo-skeleton span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes demo-think-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes demo-skeleton-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 0.75;
+    transform: translateY(-2px);
+  }
 }
 
 .demo-note {

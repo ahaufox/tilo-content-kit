@@ -16,16 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 /** 目录条目：id 与页面 section 锚点一一对应，顺序即页面顺序 */
 const SECTIONS = [
   { id: 'top', label: '概览' },
-  { id: 'entries', label: '能力总览' },
-  { id: 'scenarios', label: '按场景接入' },
-  { id: 'demo', label: '流式渲染' },
-  { id: 'convert', label: '双向转换' },
-  { id: 'content', label: '形态判定与清洗' },
-  { id: 'legal', label: '法律文书规则' },
-  { id: 'tiptap', label: '富文本编辑器' },
-  { id: 'collab', label: '协同基座' },
-  { id: 'theme', label: '主题 token' },
-  { id: 'proof', label: '能力证据' },
+  { id: 'demo', label: '综合演示' },
   { id: 'start', label: '开发接入' },
   { id: 'docs', label: '使用文档' },
   { id: 'scope', label: '范围与边界' },

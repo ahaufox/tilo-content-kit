@@ -17,9 +17,8 @@ export function DocsSection() {
       <div className="section-head">
         <h2>使用文档</h2>
         <p className="section-sub">
-          完整说明只此一处：入口表、安装、SSE 对接、参与开发的约定。日常接入看上面的
-          「按场景接入」就够，需要查细节时再展开。
-        </p>
+          完整说明只此一处：入口表、安装、SSE 对接、参与开发的约定。日常接入看上方综合演示里的入口表就够，
+          需要查细节时再展开。</p>
       </div>
       <div className="demo-card">
         <Accordion

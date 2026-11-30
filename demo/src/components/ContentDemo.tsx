@@ -25,6 +25,7 @@ import { SplitPanes } from './SplitPanes';
 import { Accordion } from './Accordion';
 import { CodeSample } from './CodeSample';
 import { SNIPPETS } from '../data/snippets';
+import { MERGED_TABLE_HTML } from '../data/tableSamples';
 
 /** 输入样例：一段来自历史工单 / 站内信的脏 HTML，混着脚本与事件属性 */
 const DIRTY_SAMPLE = `<p onclick="steal()">订单 A20261112 已发货</p>
@@ -67,6 +68,11 @@ export function ContentDemo() {
 
   const widths = useMemo(() => calculateTableColumnWidths(TABLE_ROWS, totalWidth), [totalWidth]);
   const injectedHtml = useMemo(() => injectTableWidthsToHtml(TABLE_HTML, totalWidth), [totalWidth]);
+  // 合并单元格样例：colspan 表头 + rowspan 跨行 + 多个 tbody 行组。
+  const mergedInjectedHtml = useMemo(
+    () => injectTableWidthsToHtml(MERGED_TABLE_HTML, totalWidth),
+    [totalWidth],
+  );
 
   return (
     <DemoCard
@@ -195,10 +201,19 @@ export function ContentDemo() {
 
       <pre className="code-out demo-code-inline">{injectedHtml}</pre>
 
+      <div className="demo-sub">③ 合并单元格样例（colspan / rowspan / 多行组）</div>
+      <div className="table-preview-wrap">
+        <div className="table-preview" style={{ width: totalWidth, maxWidth: '100%' }}>
+          {/* 样例为仓库内固定常量，注入值仅为数字列宽，不来自用户输入 */}
+          <div dangerouslySetInnerHTML={{ __html: mergedInjectedHtml }} />
+        </div>
+      </div>
+      <pre className="code-out demo-code-inline">{mergedInjectedHtml}</pre>
+
       <p className="demo-note">
         清洗规则：script / iframe / 事件属性（onclick 等）剥离，a 标签自动补
         target=&quot;_blank&quot; 与 rel=&quot;noopener noreferrer&quot;；列宽算法按内容密度与最小宽度约束分配，
-        证据名称等长文本列获得更高权重。
+        证据名称等长文本列获得更高权重。合并单元格样例同时覆盖 colspan 表头、rowspan 跨行与多个 tbody 行组。
       </p>
 
       <div className="demo-code-ref">

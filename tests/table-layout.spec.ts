@@ -3,10 +3,10 @@ import {
   measureCellLength,
   analyzeTableColumnDetails,
   calculateTableColumnWidths,
-  injectTableWidthsToHtml,
   DEFAULT_TABLE_WIDTH_PX,
   INDEX_COL_WIDTH_PX,
 } from '../src/content/table-layout';
+import { injectTableWidthsToHtml } from '../src/content/table-html-inject';
 
 describe('table-layout 表格宽度智能控制算法', () => {
   describe('measureCellLength 单元格长度度量', () => {

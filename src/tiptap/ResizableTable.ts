@@ -8,7 +8,7 @@
  * 现上收至 SDK /tiptap（0.4.0 起为 /editor）。事务来源常量统一由
  * src/internal/origins 定义，与 /collab 共用同一份。
  *
- * 模块划分（0.7.0 起为满足单文件门禁拆分）：
+ * 模块划分（0.6.6 起为满足单文件门禁拆分）：
  *   - ./table/colwidth.ts     DOM ↔ 文档模型的列宽解析与比较
  *   - ./table/handle-click.ts 列边界手柄点击识别与自定义事件
  *   - 本文件                   扩展定义、初始同步与 ProseMirror 插件装配
@@ -29,6 +29,7 @@ import {
   expandTableColwidth,
   getTableColwidthFromCells,
   parseCellColwidth,
+  sliceColwidthForSpan,
 } from './table/colwidth';
 import { createHandleClickPlugin } from './table/handle-click';
 
@@ -135,7 +136,10 @@ export const ResizableTable = BaseTable.extend({
               const cellPos = pos + 2 + offset;
               cellUpdates.push({
                 pos: cellPos,
-                attrs: { ...cell.attrs, colwidth: [cw] },
+                attrs: {
+                    ...cell.attrs,
+                    colwidth: sliceColwidthForSpan(fromTable, colIndex, colspan),
+                  },
               });
             }
             colIndex += colspan;
@@ -245,7 +249,10 @@ export const ResizableTable = BaseTable.extend({
                   const cellPos = pos + 2 + offset;
                   cellUpdates.push({
                     pos: cellPos,
-                    attrs: { ...cell.attrs, colwidth: [cw] },
+                    attrs: {
+                    ...cell.attrs,
+                    colwidth: sliceColwidthForSpan(fromTable, colIndex, colspan),
+                  },
                   });
                 }
                 colIndex += colspan;

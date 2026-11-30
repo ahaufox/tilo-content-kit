@@ -9,6 +9,8 @@
  *
  * 变更说明：
  *   - [2026-08-16] 初始实现：对齐后端 Word 导出表格布局算法，支持智能表头识别、第一行加权与序号紧凑化
+ *
+ * HTML 注入（含不可信输入加固）见 `table-html-inject.ts`。
  */
 
 // ── 表头语义识别正则 ────────────────────────────────────────────────────────
@@ -349,89 +351,3 @@ export function calculateTableColumnWidths(
 
   return rounded;
 }
-
-/**
- * 遍历 HTML 字符串中的 <table> 标签，为未显式设置 colwidth 的表格注入智能计算的列宽与 <colgroup>
- *
- * @param html - 待处理的 HTML 字符串
- * @param totalWidthPx - 表格总宽度（默认 A4 版心 553px）
- * @returns 注入列宽属性后的 HTML 字符串
- */
-export function injectTableWidthsToHtml(
-  html: string,
-  totalWidthPx: number = DEFAULT_TABLE_WIDTH_PX
-): string {
-  if (!html || !html.includes('<table')) return html;
-
-  return html.replace(
-    /<table\b([^>]*)>([\s\S]*?)<\/table>/gi,
-    (match: string, tableAttrs: string, tableInner: string) => {
-      // 若已显式存在 colwidth 属性，保留原样
-      if (/colwidth=/i.test(tableAttrs)) {
-        return match;
-      }
-
-      // 提取所有 <tr> 行中的 <th> 或 <td> 文本
-      const rows: string[][] = [];
-      const trRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
-      let trMatch: RegExpExecArray | null;
-
-      while ((trMatch = trRegex.exec(tableInner)) !== null) {
-        const rowContent = trMatch[1];
-        const cells: string[] = [];
-        const cellRegex = /<(?:th|td)\b[^>]*>([\s\S]*?)<\/(?:th|td)>/gi;
-        let cellMatch: RegExpExecArray | null;
-        while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
-          // 剥离内部 HTML 标签以获取纯文本用于计算宽度
-          const cellText = cellMatch[1].replace(/<[^>]+>/g, '').trim();
-          cells.push(cellText);
-        }
-        if (cells.length > 0) {
-          rows.push(cells);
-        }
-      }
-
-      if (rows.length === 0) return match;
-
-      const colwidths = calculateTableColumnWidths(rows, totalWidthPx);
-      if (!colwidths || colwidths.length === 0) return match;
-
-      // 构造 colgroup
-      const colgroupHtml = `<colgroup>${colwidths.map((w) => `<col style="width: ${w}px;" width="${w}" colwidth="${w}" />`).join('')}</colgroup>`;
-
-      // 注入 table 属性
-      const cleanTableAttrs = tableAttrs.trim();
-      const newTableAttrs = cleanTableAttrs
-        ? `${cleanTableAttrs} colwidth='${JSON.stringify(colwidths)}'`
-        : `colwidth='${JSON.stringify(colwidths)}'`;
-
-      // 在 thead/tbody 内部各单元格注入 colwidth
-      const updatedInner = tableInner.replace(
-        /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi,
-        (_rowMatch: string, rowAttrs: string, rowContent: string) => {
-          let cellIdx = 0;
-          const updatedRowContent = rowContent.replace(
-            /<(th|td)\b([^>]*)>([\s\S]*?)<\/\1>/gi,
-            (cellMatch: string, tag: string, cellAttrs: string, cellInner: string) => {
-              const w = colwidths[cellIdx] || null;
-              cellIdx++;
-              if (!w || /colwidth=/i.test(cellAttrs)) return cellMatch;
-              const styleAttr = tag.toLowerCase() === 'th' ? ` style="width: ${w}px;"` : '';
-              return `<${tag}${cellAttrs} colwidth="${w}"${styleAttr}>${cellInner}</${tag}>`;
-            }
-          );
-          return `<tr${rowAttrs}>${updatedRowContent}</tr>`;
-        }
-      );
-
-      // 检查是否已有 <colgroup>，若无则插入到表格开头
-      const finalInner = /<colgroup/i.test(updatedInner)
-        ? updatedInner
-        : `${colgroupHtml}${updatedInner}`;
-
-      return `<table ${newTableAttrs}>${finalInner}</table>`;
-    }
-  );
-
-}
-

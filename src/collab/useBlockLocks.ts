@@ -4,7 +4,7 @@
  * 职责：监听 WebsocketProvider 的 awareness 变化，从其他 peer 的 state 中提取
  * 块级锁（字段形态由适配器的 `readLocks` 决定），过滤本地 peer，返回活跃锁定集合。
  *
- * 上收说明：0.5.0 自宿主 @/lib/yjs 上收；0.7.0 起锁字段解析交给适配器，
+ * 上收说明：0.5.0 自宿主 @/lib/yjs 上收；0.6.6 起锁字段解析交给适配器，
  * 默认适配器兼容 `{ holder, expiresAt }` 与 `holder` 字符串两种历史格式。
  */
 import { useEffect, useState, useRef, useMemo } from 'react';

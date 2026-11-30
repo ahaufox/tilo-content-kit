@@ -8,6 +8,67 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.6] - 2026-11-30
+
+### 新增
+
+- **流式 Markdown 语法容错（`/markdown` + `/content`）**：
+  - `StreamingMarkdown` 新增 `hasNextChunk`（`isStreaming` 保留但标记 `@deprecated` 并自动映射）、`tail`（默认 `▍`，新增 `--tk-cursor-color` / `--tk-cursor-width`）、`enableAnimation`（仅 loading 末块，遵循 `prefers-reduced-motion`）；
+  - `MarkdownContent` 新增 `incompleteMarkdown: 'off' | 'complete' | 'placeholder'`、`hasNextChunk`、`incompleteMarkdownComponentMap`；粗体 / 斜体 / 删除线 / 行内代码 / 链接 / 图片 / 表格分隔行 / 代码围栏 / 自定义标签统一由同一份 scanner 补全；
+  - 未闭合链接 / 图片只保留标签文本，不补 `)`、不暴露半截 URL（原转义策略实测仍会被 GFM 自动链接）；仅剩裸 `**` / `~~` / 反引号时直接抹掉，避免可见残渣；
+  - `placeholder` 模式用 `span[data-tk-incomplete][data-tk-marker]` 标记未闭合片段，按 `kind` 渲染 `incompleteMarkdownComponentMap` 中的骨架组件；终态不残留标记；
+  - `scanIncompleteMarkdown` / `completeIncompleteMarkdown` 从 `/content` 导出，零 React 依赖。
+- **自定义标签（`/markdown`）**：`customTags` 白名单 + `customTagComponents`，经 remark AST 转 `customTag`；整段标签提升为 `div[data-tk-tag][data-tk-attrs]`，行内标签输出 `span[...]`，避免 `div` 嵌 `p`；属性只保留字符串键值并丢弃 `on*`，非白名单标签仍为纯文本；不引入 `rehype-raw`。
+- **渲染控制**：`componentsProps`、`paragraphTag: 'p' | 'div'`、`openLinksInNewTab`；`useMarkdownStream()` 下发 `streamStatus` / `componentsProps`；新增 `useStreaming()`，只做显示节奏与 `flush()`，不接管 SSE 真实状态。
+- **样式与观测**：`disableDefaultStyles` 支持 `table / ul / ol / pre / blockquote` 五类（根节点写 `data-tk-styles`，CSS 用 `:not` 分组）；`debug.onMetrics` 回调 `renderCount` / `remarkMs` / `commitMs`，不内置浮层。
+- **样式分层**：`index.css`（token / 内容 / 流式光标）与 `editor.css`（编辑器外壳与工具栏）拆分，`tsup` 按序拼接为 `dist/styles.css`，cascade 顺序与源码级测试读取顺序一致。
+
+### 变更
+
+- `isStreaming` 虽保留但已弃用，0.6.6 起请使用 `hasNextChunk`。
+- 未闭合链接 / 图片的默认 `escape` 策略由「转义括号」调整为「只保留标签文本」。
+
+## [0.6.5] - 2026-11-29
+
+### 修复
+
+- **表格列宽 HTML 注入的不可信输入边界加固（`content/table-html-inject`，自 `table-layout` 拆出）**：
+  - **嵌套表格结构保护**：`injectTableWidthsToHtml` 不再用非贪婪正则匹配 `<table>`，改为深度感知的结构扫描（注释 / `script` / `style` 区域等长掩码、按字符偏移原位编辑）；外层表格只统计自身行与单元格，内层表格各自注入，消除内层 `</table>` 提前截断外层、`<colgroup>` 插错层级的问题；
+  - **span 值域硬上限**：单单元格 `colspan/rowspan` 上限 1000、单表逻辑列上限 200、参与列宽计算的行上限 2000；非法值（0 / 负数 / 非数字）与超限值按 1 处理，写回 HTML 时同步归一化 span 声明，杜绝 `colspan="1000000000"` 触发的十亿级循环与 DOM 列宽错位；
+  - **`rowspan="0"` 语义对齐**：按 HTML 规范展开到所在 `thead/tbody/tfoot` 行组末尾，并写回展开后的数值；
+  - **属性边界匹配**：`colspan/rowspan` 解析要求前置空白，`data-colspan`、`aria-colspan` 不再被误识别为合并属性；已带表级 `colwidth` 的表仍整表跳过（行为不变，JSDoc 已显式说明）。
+- **DOM 列索引解析的 span 钳制（`tiptap/table/colwidth`）**：`getCellColumnIndex` / `parseCellColwidth` 对 `colspan/rowspan` 统一收敛到 1..1000，列索引推算上限 200 列，超限返回 -1 交由调用方兜底；列索引只统计最近 `table` 自己的行，嵌套表格行不再污染外层推演；直接粘贴或加载恶意 HTML 时不再在编辑器链路重复触发大循环。
+- **回归测试**：新增 `tests/table-layout-boundary.spec.ts`（11 例），覆盖超限/非法 colspan、`rowspan=0` 行组语义、`data-colspan` 忽略、嵌套表格独立注入与标签配对、内层 `colgroup` 不影响外层、注释内表格不解析、二次处理幂等、损坏表格容错、DOM 列索引钳制与嵌套表行隔离。
+
+## [0.6.4] - 2026-11-21
+
+### 新增与优化
+
+- **通用富文本编辑器能力下沉与表格上下文气泡菜单（`TableBubbleMenu` / `RichEditor`）**：
+  - 新增 `TableBubbleMenu` 表格浮动上下文菜单：内置原生 SVG 图标（上插行、下插行、删行、左插列、右插列、删列、删表），支持光标进入表格单元格时自适应浮出，消费随包 `--tk-*` 设计变量；
+  - `RichEditor` 支持参考开关 `showTableBubbleMenu?: boolean`（默认 `true`），调用方可自由配置开启或彻底关断气泡菜单；
+  - `RichEditor` 扩展高度排版模式（`heightMode: 'full' | 'auto' | 'fixed'` 与 `minHeight`），支持弹性撑满父容器与自适应高度切换；
+  - `RichEditor` 支持 `style?: React.CSSProperties` 属性透传，允许宿主直接注入 CSS Token 覆盖（如 `--tk-radius-block`）；
+  - `RichEditor` 扩展 `isDragging` 拖拽高亮态感知与 `renderHiddenTextarea` 原生表单/测试桥接；
+  - 外层容器挂载 DOM `value` 存取器描述符，保障单测 `fireEvent.change` 与原生表单直接驱动；
+  - 导出对齐：`/editor` 与 `/tiptap` 双入口同步导出 `TableBubbleMenu` 及相关契约类型；
+  - Demo 页面同步更新：新增表格气泡菜单开关（开启/关闭）交互演示与代码示例。
+
+### 修复
+
+- **富文本基座只读态、底栏统计、高度模式、样式特异性、DOM 赋值与交互加固（`RichEditor` / `styles`）**：
+  - **只读态交互修复与全量静态强审计 (B1 / N1)**：移除 `.tk-editor-box--disabled` 的 `opacity: 0.65; pointer-events: none;`，改为 `cursor: default` 并对内部编辑区保留 `cursor: text; user-select: text;`，使只读态/预览渲染器文本仍可正常高亮选中、复制与滚动；静态单测全面扫描所有含 `--disabled` 的规则（含嵌套与后代选择器），严禁引入 `pointer-events: none` 或 `opacity:` 降级；
+  - **底栏与字数统计口径与门控 (H1 / N2)**：`RichEditorProps` 补齐 `tipsText?: string;`，在 `showFooter=true` 且未提供自定义 `renderFooter` 时，默认渲染左侧 `tipsText` 与右侧 `{charCount} 字`（带 `data-testid` 守卫）；字数统一基于 `getText({ blockSeparator: '' })` 纯文本计算，消除块级换行符虚占字数，且在 `showFooter=false` 时完全关闭字数统计避免无谓重渲染；
+  - **固定高度模型落地与内联高度/滚动守护 (H2)**：落地 `heightMode="fixed"` 对应的 `.tk-editor-box--fixed` 与 `.tk-editor-area--fixed`，内联注入 `height: minHeightStyle; overflowY: 'auto'`，双端单测强化校验内联高度与滚动属性，杜绝退化为默认样式；
+  - **CSS 特异性全面降级 (W6)**：将 `.tk-content` / `.tk-editor-content` 的默认排版标签规则（含标题、段落、列表、表格、代码块及链接）全面收敛至 `:where(.tk-content, .tk-editor-content)`，将选择器特异性降至 `(0, 0, 1)`，使宿主 Tailwind prose 样式（如 `prose-h1:text-xl` 即 `(0, 1, 0)`）能够精准覆盖，解决样式优先级倒置；
+  - **DOM value 存取器单次分发、实时 getter 与桥接直通 (W1 / N3 / N4)**：拦截初次挂载时内部无操作的 `onUpdate` 触发（首发静默）；`setter` 显式关断内部 update，由统一出口单次下发清洗后的 Markdown；隐藏 textarea 保持原生 Markdown 直通分发（杜绝 Turndown 破坏性断行）；`setter` 与隐藏 textarea 统一同步触发 `onChangeHtml`；`getter` 实时动态计算 Markdown；
+  - **空白区聚焦与占位符匹配 (S1 / S4)**：在 `.tk-editor-area` 空白区点击时自动触发编辑器聚焦；修正占位符选择器匹配规则为 `:where(.tk-editor-content).ProseMirror p.is-editor-empty:first-child::before`。
+- **公文归一化幂等性与表格结构保护（`normalizeLegalMarkdown`）**：
+  - 紧凑列表拆分正则由 `([；;。]\s*)` 收敛为 `([；;。])[ \t]*`：分隔符后只吃行内空格，不再吞掉已有换行，对已归一化文本重复执行不再在列表项之间多插一个空行（A→B→C 恒等）；
+  - 对齐容器归一化抽离为独立模块 `legal/align-containers.ts`：按同标签嵌套计数定位闭合标签，最外层优先、内层递归处理，嵌套 `<div><p>…</p></div>` 的 `</div>` 后补齐独立空行；
+  - 表格单元格（`<td>/<th>`）深度跟踪：单元格内部的对齐容器原样保留，严禁产生破坏性断行（`<td><p align="center">…</p></td>` 不再被拆成多行）；
+  - 无配对闭合标签的残缺对齐容器原样保留，不再被误伤丢弃。
+
 ## [0.6.3] - 2026-11-14
 
 ### 新增与优化

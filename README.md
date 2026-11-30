@@ -74,6 +74,7 @@ import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
 // 对接 AI Agent 后端的流式响应，把增量片段累积进 state，流式渲染
 function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
   const [text, setText] = useState('');
+  const [streaming, setStreaming] = useState(true);
   useEffect(() => {
     const reader = body.getReader();
     const decoder = new TextDecoder();
@@ -81,18 +82,23 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
     (async () => {
       while (true) {
         const { value, done } = await reader.read();
-        if (done) break;
+        if (done) {
+          setStreaming(false);
+          break;
+        }
         buf += decoder.decode(value, { stream: true });
         setText(buf);
       }
     })();
     return () => reader.cancel();
   }, [body]);
-  return <StreamingMarkdown content={text} />;
+  return <StreamingMarkdown content={text} hasNextChunk={streaming} />;
 }
 ```
 
 - `StreamingMarkdown` 与静态的 `MarkdownContent` **同源渲染**：共用同一套 remark 插件与主题样式，不会因流式 / 静态切换而样式或行为漂移。
+- `hasNextChunk` 控制「还有后续分片」：`true` 时自动补全尾部未闭合的粗体 / 代码 / 表格分隔行等并显示光标，`false` 时回到静态终态；`incompleteMarkdown="placeholder"` 可把未闭合片段交给骨架组件。
+- 白名单自定义标签用 `customTags` + `customTagComponents`（如 `<think>`），非白名单标签保持纯文本；`disableDefaultStyles` 可按 `table / ul / ol / pre / blockquote` 关闭默认样式。
 - 业务专属逻辑（引用锚点、法律归一化预处理）由宿主在二者之上叠加，SDK 不内嵌产品规则。
 
 ## 🤝 参与开发

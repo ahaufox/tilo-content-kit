@@ -15,6 +15,7 @@ import DemoCard from './DemoCard';
 import { Accordion } from './Accordion';
 import { CodeSample } from './CodeSample';
 import { SNIPPETS } from '../data/snippets';
+import { buildLargeTableHtml, MERGED_TABLE_HTML } from '../data/tableSamples';
 
 const INITIAL_MD = `### 周会待办与重要核对事项
 
@@ -27,9 +28,22 @@ const INITIAL_MD = `### 周会待办与重要核对事项
 
 拖动列边界调整表格宽度，或使用工具栏设置文字颜色、高亮与居中排版。`;
 
+const MERGED_TABLE_SAMPLE = `### 合并单元格核对表
+
+${MERGED_TABLE_HTML}
+
+拖动列边界调整列宽，观察 colspan / rowspan 单元格是否保持对齐。`;
+
+const LARGE_TABLE_SAMPLE = `### 大表列宽核对（120 行 × 8 列）
+
+${buildLargeTableHtml(120, 8)}
+
+拖动列边界或点击表头，观察大表列索引与列宽是否正常。`;
+
 export function TiptapDemo() {
   const [content, setContent] = useState(INITIAL_MD);
   const [multiline, setMultiline] = useState(false);
+  const [showBubbleMenu, setShowBubbleMenu] = useState(true);
   const [boxWidth, setBoxWidth] = useState<'full' | 'narrow' | 'tablet'>('full');
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
@@ -65,6 +79,12 @@ export function TiptapDemo() {
       <div className="demo-controls demo-actions" style={{ flexWrap: 'wrap', gap: '8px' }}>
         <button className="btn ghost" onClick={resetDoc}>
           重置样例文档
+        </button>
+        <button className="btn small" onClick={() => setContent(MERGED_TABLE_SAMPLE)}>
+          载入合并单元格样例
+        </button>
+        <button className="btn small" onClick={() => setContent(LARGE_TABLE_SAMPLE)}>
+          载入大表样例 (120×8)
         </button>
 
         {/* 宽度响应式模拟 */}
@@ -106,6 +126,25 @@ export function TiptapDemo() {
             自动换行 (multiline)
           </button>
         </div>
+
+        {/* 表格气泡菜单参考开关 */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>表格气泡菜单:</span>
+          <button
+            className={`btn small ${showBubbleMenu ? 'primary' : 'ghost'}`}
+            onClick={() => setShowBubbleMenu(true)}
+            title="光标激活表格时自动弹出行/列快捷操作气泡"
+          >
+            开启 (默认)
+          </button>
+          <button
+            className={`btn small ${!showBubbleMenu ? 'primary' : 'ghost'}`}
+            onClick={() => setShowBubbleMenu(false)}
+            title="关闭表格浮动气泡菜单"
+          >
+            关闭
+          </button>
+        </div>
       </div>
 
       <div className="tiptap-box" style={{ padding: 0, ...widthStyle }}>
@@ -115,6 +154,7 @@ export function TiptapDemo() {
           placeholder="在此输入内容..."
           className="demo-rich-editor"
           multilineToolbar={multiline}
+          showTableBubbleMenu={showBubbleMenu}
           extraToolbarActions={
             <button
               type="button"

@@ -18,6 +18,7 @@ export default defineConfig({
     'react-dom',
     '@tiptap/core',
     '@tiptap/react',
+    '@tiptap/react/menus',
     '@tiptap/starter-kit',
     '@tiptap/extension-color',
     '@tiptap/extension-highlight',
@@ -46,5 +47,6 @@ export default defineConfig({
   treeshake: true,
   cjsInterop: true,
   outDir: 'dist',
-  onSuccess: 'cp src/styles/index.css dist/styles.css',
+  // 样式按层拆分：index.css（token/内容）+ editor.css（编辑器），按序拼接为单一产物
+  onSuccess: 'cat src/styles/index.css src/styles/editor.css > dist/styles.css',
 });

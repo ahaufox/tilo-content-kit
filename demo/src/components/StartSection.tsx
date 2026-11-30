@@ -6,7 +6,6 @@
  * 命令字符串统一来自 data/snippets 的 INSTALL_SNIPPETS，避免与 Hero 各写一份。
  * 入口彼此独立，用哪块引哪块；React、Tiptap、Yjs 等由宿主提供。
  */
-import { CONTENT_KIT_VERSION } from '@tilo-ui/content-kit/theme';
 import { CodeSample } from './CodeSample';
 import { InstallTabs } from './InstallTabs';
 import { SNIPPETS } from '../data/snippets';
@@ -19,7 +18,7 @@ export function StartSection() {
           <p className="step">开发接入</p>
           <h2 id="start-title">先把流式渲染接上，其余按需引入。</h2>
           <p className="lede">
-            包名 <code>@tilo-ui/content-kit</code>，当前版本 {CONTENT_KIT_VERSION}。React、Tiptap、Yjs 等由宿主提供。
+            包名 <code>@tilo-ui/content-kit</code>。React、Tiptap、Yjs 等由宿主提供。
             入口彼此独立，用哪块引哪块。
           </p>
           <InstallTabs className="start-install" />

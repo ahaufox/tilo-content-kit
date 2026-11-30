@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readSourceStyles } from './helpers/read-source-styles';
 import {
   DEFAULT_MODIFIERS,
   modifierClassNames,
@@ -89,7 +88,7 @@ describe('themeStyle — 后端配置驱动的 token 校验', () => {
   });
 
   it('CSS 契约：token 缺省声明位于 :root, :host，不在内容元素上再声明', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
+    const css = readSourceStyles();
     // 缺省块必须声明在 :root/:host，保证 themeStyle() 的祖先注入按继承生效
     const rootBlock = css.match(/:root,\s*:host\s*\{([^}]*)\}/);
     expect(rootBlock).not.toBeNull();
@@ -100,7 +99,7 @@ describe('themeStyle — 后端配置驱动的 token 校验', () => {
   });
 
   it('CSS 契约：白名单全部 token 在 index.css 中均有真实消费点（防死键门禁）', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
+    const css = readSourceStyles();
     // 消费点判定：必须以 var(--tk-<key>) / var(--tk-<key>,… 形式被使用；
     // :root 中的缺省声明行（--tk-<key>: …）不算消费——历史上 --tk-font-body、
     // --tk-table-border 等仅有声明而无消费，后端下发后静默无效。

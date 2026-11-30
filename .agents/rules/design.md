@@ -14,12 +14,12 @@ globs: "src/components/**/*, src/app/**/*, src/**/*.css, src/**/*.scss"
 
 ## 1. 核心布局理念
 - **编辑式不对称（Editorial Asymmetry）**：通过充足留白与高对比字号层级组织信息。
-- **色调分层（Tonal Layering）**：优先使用中性黑白灰微阶梯与充足留白产生纵深，禁止使用 1px 灰线围栏，**严禁使用彩色背景块切分界面**。
+- **色调分层（Tonal Layering）**：优先使用中性黑白灰微阶梯与充足留白产生纵深，禁止大面积深灰实心边框围栏；确需边界时使用 1px 半透明发丝线（`border-ghost-border`），**严禁使用彩色背景块切分界面**。
 - **色彩克制（Color Restraint）**：界面以黑白灰石板色为主基调，彩色仅作为微量点睛（圆点、微图标、细线），严禁色块泛滥与调色盘化。
 
-## 2. Design Token 优先原则（SSOT 以 globals.css 为准）
+## 2. Design Token 优先原则（SSOT 以 `src/styles/variables.css` 为准）
 
-**严禁在代码中硬编码任何与主题相关的颜色值。** Token 的唯一事实来源是 `src/app/globals.css`（含 `.dark` 覆盖）；`lawtech-design-system` 技能中的旧表可能滞后，**以 globals.css 实际定义为准**。
+**严禁在代码中硬编码任何与主题相关的颜色值。** Token 的唯一事实来源是 `src/styles/variables.css`（`--v3-*` 应用层 / `--desktop-*` 桌面壳层），经 `src/app/globals.css` 汇总导入并注册为 Tailwind 语义类；`lawtech-design-system` 技能的 `colors_and_type.css` 与 `css.json` 为同源镜像，可用于查阅但不作为基准。
 
 ### 2.1 禁止项
 - ❌ 内联样式颜色、Tailwind 原始色阶类（`bg-red-50`、`text-blue-700`、`border-amber-200`、`bg-[#F8F9FA]`、`border-emerald-500`）
@@ -37,12 +37,17 @@ globs: "src/components/**/*, src/app/**/*, src/**/*.css, src/**/*.scss"
 - ✅ 单个视窗仅保留 **一个** 主要行动点（Primary CTA），次要操作均使用幽灵按钮或线框按钮
 
 ## 3. 色彩体系与语义映射
-- **主品牌色**：荧光黄/金（`--color-primary` / `--v3-yellow`，`#FACC15`），仅用于关键交互焦点、主操作按钮与全局品牌特征
-- **表面底色**：
-  - 页面背景：`--color-background`（浅色 `#F8F9FA` / 深色 `#0B0F19`）
-  - 卡片表面：`--color-surface` / `--surface`（浅色 `#FFFFFF` / 深色 `#111827`）
+
+项目为**双层 Token**：应用层 `--v3-*`（微冷石板灰 + 琥珀金）与桌面壳层 `--desktop-*`（纯中性纸面 + 发丝线）。两层不要互相替代。
+
+- **主品牌色**：琥珀金（`--color-primary` / `--v3-yellow`，`#F5B92F`），仅用于关键交互焦点、主操作按钮与全局品牌特征
+- **应用层表面**：
+  - 页面背景：`--color-background`（浅色 `#F1F5F9` / 深色 `#17171A`）
+  - 卡片表面：`--color-surface` / `--surface`（浅色 `#FFFFFF` / 深色 `#222226`）
+  - 分割边框：`--border`（浅色 `#E2E8F0` / 深色 `#303036`）
   - 容器低阶：`--color-surface-container-low` / `--surface-container-low`
   - 容器基础：`--color-surface-container` / `--surface-container`
+- **桌面壳层表面**：侧栏与顶栏 `#F3F3F3`（暗色 `#101010` / `#121214`），壳层右边线 `#EAEAEA`（暗色 `rgba(255,255,255,.06)`）
 - **状态语义色**：
   - 成功：`--status-success`
   - 警告：`--status-warning`
@@ -51,7 +56,7 @@ globs: "src/components/**/*, src/app/**/*, src/**/*.css, src/**/*.scss"
 
 ## 4. 排版系统 (Typography)
 - **字体族**：正文使用 Inter / 系统字体，等宽数字与代码使用 JetBrains Mono（详见 `globals.css` `--font-family-*`）。
-- **字阶与字重**：严格采用 `--v3-font-*` 与 `--text-*` Token 驱动，避免裸写任意 `text-[13px]` 等非常规字号。
+- **字阶与字重**：严格采用 `--v3-font-*` 与 `--text-*` Token 驱动，共 7 级紧凑字阶（`h1` 18px / `h2` 16px / `h3` 14px / `base` 14px / `sm` 13px / `xs` 12px / `micro` 11px），避免裸写任意 `text-[13px]` 等非常规字号。
 
 ## 5. 响应式布局与高分屏适配
 - 核心字号 Token 使用 `rem` 相对单位。
@@ -59,17 +64,17 @@ globs: "src/components/**/*, src/app/**/*, src/**/*.css, src/**/*.scss"
 - 核心阅读与编辑场景高分屏下必须维持良好字号与行高对比。
 
 ## 6. 动效约束
-- **优先只动 `transform` 和 `opacity`**：避免对 `width`/`height`/`top`/`left` 做动画（性能与合成层考虑）。
-- **列表用 `variants` + `staggerChildren`**：避免手动计算 `transition.delay`。
-- **手势用 `whileHover`/`whileTap`**：替代手动状态管理。
-- **路由过渡用 `AnimatePresence mode="wait"`**：避免新旧内容重叠闪烁。
 - **过渡时长/缓动使用 Token**：`duration-*` / `ease-*` 语义类，禁止硬编码 `cubic-bezier` 或 `transition: all 0.3s`。
+- Framer Motion 通用用法（只动 `transform`/`opacity`、`variants` + `staggerChildren`、`whileHover`/`whileTap`、`AnimatePresence`）属库自身最佳实践，按官方文档执行，不在此逐条列举。
 
 ## 7. 弹窗与容器圆角规范 (Border Radius Standards)
-- **严禁无节制大圆角**：在专业严肃的法律工作台场景中，**严禁使用 `32px` 及以上的大圆角**（如历史遗留的 `rounded-[32px]`）。过大圆角会导致视觉失重、内容裁切与边角留白严重浪费。
-- **常规业务弹窗与确认框**（宽度 ≤ 560px，如删除确认、简易表单）：圆角推荐统一采用 `rounded-2xl`（16px）或 `rounded-[20px]`，保持与整体卡片圆角体系协调。
-- **工作台级与大视窗弹窗**（`80vw/80vh`、`max-w-3xl` 及以上高占比容器，如案情底稿 `WorkbenchRawInputDialog`、历史版本、证据分析框等）：必须严格限制圆角大小，**强制上限为 `rounded-2xl`（16px）或 `rounded-xl`（12px）**，确保与工作台 1px 发丝细线中性平铺风格浑然一体。
-- **卡片与局部块级容器**：统一使用 `rounded-xl`（12px）或 `rounded-2xl`（16px）；内嵌小按钮/输入框使用 `rounded-lg`（8px）~ `rounded-xl`（12px）。
+
+圆角只有一档上限：**`rounded-2xl` = `--radius-2xl` = 20px**。严禁 24px 及以上的任意大圆角（历史遗留 `rounded-[32px]` / `rounded-[28px]` / `rounded-[24px]` 已全量清理，勿再引入）。
+
+- **常规业务弹窗与确认框**（宽度 ≤ 560px，如删除确认、简易表单）：`rounded-2xl`（20px）。
+- **工作台级与大视窗弹窗**（`80vw/80vh`、`max-w-3xl` 及以上高占比容器，如案情底稿、历史版本、证据分析框）：`rounded-xl`（12px）为主，确需更强包裹感可用 `rounded-2xl`（20px），不得超出。
+- **卡片与局部块级容器**：`rounded-xl`（12px）或 `rounded-lg`（8px）；内嵌按钮/输入框用 `rounded-lg`（8px）~ `rounded-xl`（12px）。
+- **禁止用任意值绕过体系**：不要写 `rounded-[20px]`，直接写 `rounded-2xl`；`rounded-full` 仅用于头像、圆点与药丸胶囊。
 
 ## 8. 全局工具类（globals.css `@utility`，优先复用）
 
@@ -127,7 +132,7 @@ globs: "src/components/**/*, src/app/**/*, src/**/*.css, src/**/*.scss"
 - [ ] 在暗黑模式下，对比度是否符合阅读标准（无黑底黑字或白底白字）？
 - [ ] 在 1280px、1920px 及 2560px (2K) 宽度下，布局与字体大小是否清晰自适应且无错位溢出？
 - [ ] 核心字号是否使用了 `rem`/语义 Token，而非固定 `px` 硬编码？
-- [ ] 弹窗与容器是否严守圆角限制？工作台级与大视窗弹窗是否受限于 `rounded-2xl`（16px）或 `rounded-xl`（12px），且彻底杜绝了 `rounded-[32px]` 及以上臃肿大圆角？
+- [ ] 弹窗与容器是否严守 20px 上限（`rounded-2xl`）？是否已彻底杜绝 `24px` 及以上任意大圆角（含历史 `rounded-[32px]`）？
 - [ ] 动画是否仅作用于 `transform` 和 `opacity`？时长/缓动是否用 Token？
 - [ ] Z-Index 是否使用语义化类（`z-sticky`/`z-panel`/`z-modal`）？
 - [ ] UI 所有文本、按钮与提示是否已严格遵循全局展示命名空间，排除了“录入/清洗/交付物/物化/沙盒/驾驶舱/影响池/冻结/陈旧/沉淀/资产”等技术词？
@@ -137,7 +142,7 @@ globs: "src/components/**/*, src/app/**/*, src/**/*.css, src/**/*.scss"
 
 涉及以下特定场景时，可参考或联动相应技能：
 
-- **`lawtech-design-system`**：设计系统全量规范。当需要查阅底层 Token 体系、组件规范与交互模式时参考（实际可用变量以 `src/app/globals.css` 为准）。
+- **`lawtech-design-system`**：设计系统全量规范。当需要查阅底层 Token 体系、组件规范与交互模式时参考（实际可用变量以 `src/styles/variables.css` 为准，技能内 `colors_and_type.css` 为同源镜像）。
 - **`frontend-ui-design`**：界面与视觉设计技能。当设计具体页面、海报或品牌风格，需要产出可运行的前端代码时，在本规则 §1-§6 视觉约束下调用该技能。
 - **`impeccable`（网页视觉审查章节）**：视觉审查技能。在 UI 升级、重构或交付前调用，识别 Design Token 缺失、暗黑模式适配、对比度与响应式断裂等视觉回归。
 

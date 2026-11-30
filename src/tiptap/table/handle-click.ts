@@ -6,7 +6,7 @@
  * 拖拽行为仍由 prosemirror-tables 的 columnResizing 处理。
  */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { getCellColumnIndex } from './colwidth';
+import { getCellColumnIndex, invalidateTableColumnIndexCache } from './colwidth';
 
 export const TABLE_COLUMN_CLICK_EVENT = 'tiptap:table-column-click';
 
@@ -22,6 +22,8 @@ export interface TableColumnClickDetail {
 export function resolveHandleTarget(view: any, handleEl: HTMLElement): TableColumnClickDetail | null {
   const tableEl = handleEl.closest('table');
   if (!tableEl) return null;
+  // 点击可能发生在合并/拆分单元格之后，显式失效避免读到旧结构缓存。
+  invalidateTableColumnIndexCache(tableEl as HTMLTableElement);
 
   // 列索引：column-resize-handle 是 td/th 的子元素，其父单元格在行中的位置即列索引
   const cellEl = handleEl.parentElement as HTMLElement;

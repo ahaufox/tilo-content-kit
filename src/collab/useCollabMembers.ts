@@ -8,7 +8,7 @@
  *   - 默认使用 `tiloAwarenessAdapter`（thinking / rewriting / reviewing + 30s 超时降级）；
  *   - 其他产品可传入自定义适配器，SDK 不感知其状态取值。
  *
- * 上收说明：0.5.0 自宿主 @/lib/yjs 上收；0.7.0 起产品状态机外置为适配器，
+ * 上收说明：0.5.0 自宿主 @/lib/yjs 上收；0.6.6 起产品状态机外置为适配器，
  * 本文件只保留订阅、去抖与超时巡检逻辑。
  */
 import { useRef, useState, useEffect } from 'react';

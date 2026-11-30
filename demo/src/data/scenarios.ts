@@ -73,7 +73,7 @@ const DOCS_SAMPLE = `## 流式渲染时表格为什么会抖？
 \`\`\`tsx
 import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
 
-<StreamingMarkdown content={accumulated} isStreaming={busy} />;
+<StreamingMarkdown content={accumulated} hasNextChunk={busy} />;
 \`\`\`
 
 ### 为什么不会抖
@@ -135,7 +135,7 @@ export const SCENARIOS: Scenario[] = [
 import { sanitizeHtml, calculateTableColumnWidths } from '@tilo-ui/content-kit/content';
 
 // 1) 回复边生成边显示
-<StreamingMarkdown content={reply} isStreaming={streaming} />;
+<StreamingMarkdown content={reply} hasNextChunk={streaming} />;
 
 // 2) 历史工单入库前清洗
 const safe = sanitizeHtml(ticketHtml);
@@ -159,7 +159,7 @@ const widths = calculateTableColumnWidths(rows, 640);`,
 import { calculateTableColumnWidths } from '@tilo-ui/content-kit/content';
 
 // 转写片段持续追加
-<StreamingMarkdown content={transcript} isStreaming={live} />;
+<StreamingMarkdown content={transcript} hasNextChunk={live} />;
 
 // 待办表格按内容密度分配列宽
 const widths = calculateTableColumnWidths(todoRows, 640);`,

@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:6c9daa4b96e6897d -->
+<!-- 类型摘要 sha256:444532e6930bbf9d -->
 
 ## 运行时导出符号
 
@@ -25,6 +25,7 @@
 - `analyzeTableColumnDetails`
 - `boldLegalSectionHeadings`
 - `calculateTableColumnWidths`
+- `completeIncompleteMarkdown`
 - `containsDisguisedMarkdown`
 - `detectMarkdown`
 - `ensureHtml`
@@ -45,15 +46,16 @@
 - `preprocessMarkdownTable`
 - `remarkHtmlBreaks`
 - `sanitizeHtml`
+- `scanIncompleteMarkdown`
 - `stripLeadingDocumentTitle`
 
 ## 类型声明（归一化，含本地共享 chunk）
 
 ```ts
 export { C as CONTENT_KIT_VERSION } from './version.js';
+export { I as IncompleteKind, a as IncompleteRange, S as StreamingSyntaxOptions, c as completeIncompleteMarkdown, p as preprocessMarkdownTable, r as remarkHtmlBreaks, s as scanIncompleteMarkdown } from './table-preprocessor.js';
 export { ensureHtml, ensureInlineHtml, ensureSelectionHtml, htmlToMarkdown } from './convert.js';
 export { b as boldLegalSectionHeadings, i as isLegalChapterHeading, a as isLegalSubSectionHeading, l as legalSectionHeadingHtml, n as normalizeLegalMarkdown, s as stripLeadingDocumentTitle } from './normalize.js';
-export { p as preprocessMarkdownTable, r as remarkHtmlBreaks } from './table-preprocessor.js';
 
 /**
  * content/classify — HTML / Markdown 内容形态判定（纯函数，零依赖）

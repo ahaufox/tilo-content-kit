@@ -8,6 +8,26 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.6] - 2026-11-30
+
+### 新增
+
+- **流式 Markdown 语法容错（`/markdown` + `/content`）**：
+  - `StreamingMarkdown` 新增 `hasNextChunk`（`isStreaming` 保留但标记 `@deprecated` 并自动映射）、`tail`（默认 `▍`，新增 `--tk-cursor-color` / `--tk-cursor-width`）、`enableAnimation`（仅 loading 末块，遵循 `prefers-reduced-motion`）；
+  - `MarkdownContent` 新增 `incompleteMarkdown: 'off' | 'complete' | 'placeholder'`、`hasNextChunk`、`incompleteMarkdownComponentMap`；粗体 / 斜体 / 删除线 / 行内代码 / 链接 / 图片 / 表格分隔行 / 代码围栏 / 自定义标签统一由同一份 scanner 补全；
+  - 未闭合链接 / 图片只保留标签文本，不补 `)`、不暴露半截 URL（原转义策略实测仍会被 GFM 自动链接）；仅剩裸 `**` / `~~` / 反引号时直接抹掉，避免可见残渣；
+  - `placeholder` 模式用 `span[data-tk-incomplete][data-tk-marker]` 标记未闭合片段，按 `kind` 渲染 `incompleteMarkdownComponentMap` 中的骨架组件；终态不残留标记；
+  - `scanIncompleteMarkdown` / `completeIncompleteMarkdown` 从 `/content` 导出，零 React 依赖。
+- **自定义标签（`/markdown`）**：`customTags` 白名单 + `customTagComponents`，经 remark AST 转 `customTag`；整段标签提升为 `div[data-tk-tag][data-tk-attrs]`，行内标签输出 `span[...]`，避免 `div` 嵌 `p`；属性只保留字符串键值并丢弃 `on*`，非白名单标签仍为纯文本；不引入 `rehype-raw`。
+- **渲染控制**：`componentsProps`、`paragraphTag: 'p' | 'div'`、`openLinksInNewTab`；`useMarkdownStream()` 下发 `streamStatus` / `componentsProps`；新增 `useStreaming()`，只做显示节奏与 `flush()`，不接管 SSE 真实状态。
+- **样式与观测**：`disableDefaultStyles` 支持 `table / ul / ol / pre / blockquote` 五类（根节点写 `data-tk-styles`，CSS 用 `:not` 分组）；`debug.onMetrics` 回调 `renderCount` / `remarkMs` / `commitMs`，不内置浮层。
+- **样式分层**：`index.css`（token / 内容 / 流式光标）与 `editor.css`（编辑器外壳与工具栏）拆分，`tsup` 按序拼接为 `dist/styles.css`，cascade 顺序与源码级测试读取顺序一致。
+
+### 变更
+
+- `isStreaming` 虽保留但已弃用，0.6.6 起请使用 `hasNextChunk`。
+- 未闭合链接 / 图片的默认 `escape` 策略由「转义括号」调整为「只保留标签文本」。
+
 ## [0.6.5] - 2026-11-29
 
 ### 修复

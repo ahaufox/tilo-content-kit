@@ -238,4 +238,15 @@ describe('RichEditor', () => {
     expect(cssContent).toMatch(/\.tk-editor-box:focus-within:not\(\.tk-editor-box--disabled\)\s*\{[^}]*border-color:/);
     expect(cssContent).toMatch(/\.tk-editor-box:focus-within:not\(\.tk-editor-box--disabled\)\s*\{[^}]*box-shadow:/);
   });
+
+  it('W5 验证：列宽拖拽手柄有默认尺寸，不需要宿主额外配置', () => {
+    const cssContent = readSourceStyles();
+
+    // prosemirror-tables 生成的 handle 是空 div；SDK 必须给默认定位与宽度。
+    expect(cssContent).toMatch(/\.column-resize-handle[^{]*\{[^}]*position:\s*absolute/);
+    expect(cssContent).toMatch(/\.column-resize-handle[^{]*\{[^}]*right:\s*-2px/);
+    expect(cssContent).toMatch(/\.column-resize-handle[^{]*\{[^}]*width:\s*6px/);
+    expect(cssContent).toMatch(/\.resize-cursor[^{]*\{[^}]*cursor:\s*col-resize/);
+    expect(cssContent).toMatch(/\.selectedCell::after[^{]*\{[^}]*background:/);
+  });
 });

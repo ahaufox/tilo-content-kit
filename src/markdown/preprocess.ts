@@ -7,13 +7,36 @@
  * 业务预处理（如 citation 事实出处角标）由宿主在调用处叠加，例如：
  *   preprocess: (text) => citationPreprocessor(preprocessMarkdownTable(text))
  */
+import { completeIncompleteMarkdown } from '../internal/markdown/streaming-syntax';
 import { preprocessMarkdownTable } from '../internal/markdown/table-preprocessor';
+import type { IncompleteMarkdownMode } from './types';
 
 export { preprocessMarkdownTable };
 
+export interface MarkdownPreprocessOptions {
+  incompleteMarkdown?: IncompleteMarkdownMode;
+  hasNextChunk?: boolean;
+  customTags?: readonly string[];
+}
+
 /**
- * 通用 Markdown 预处理：规整表格后再交给具体宿主叠加业务预处理。
+ * 通用 Markdown 预处理：规整表格后按流式策略补全未闭合语法。
+ *
+ * 补全算法位于 src/internal/markdown/streaming-syntax，本文件只做选项转发，
+ * 不内联任何解析规则。
  */
-export function preprocessMarkdown(text: string): string {
-  return preprocessMarkdownTable(text);
+export function preprocessMarkdown(text: string, options: MarkdownPreprocessOptions = {}): string {
+  const normalized = preprocessMarkdownTable(text);
+  return applyStreamingCompletion(normalized, options);
+}
+
+/**
+ * 对任意预处理结果套用流式补全；宿主自定义 preprocess 时由渲染器在之后调用。
+ */
+export function applyStreamingCompletion(text: string, options: MarkdownPreprocessOptions = {}): string {
+  if (options.incompleteMarkdown !== 'complete') return text;
+  return completeIncompleteMarkdown(text, {
+    hasNextChunk: options.hasNextChunk,
+    customTags: options.customTags,
+  });
 }

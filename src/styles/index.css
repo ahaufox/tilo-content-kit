@@ -57,6 +57,9 @@
   --tk-page-padding-y: 0;
   --tk-table-cell-padding-x: 12px;
   --tk-table-cell-padding-y: 8px;
+  /* 流式光标：声明在根节点，宿主可在任意祖先覆盖 */
+  --tk-cursor-color: var(--tk-text-main);
+  --tk-cursor-width: 2px;
 }
 
 /* ── 正文排版基线 ─────────────────────────────────────────────────────────── */
@@ -147,17 +150,15 @@
   line-height: 0;
 }
 
-:where(.tk-content, .tk-editor-content) ul,
-:where(.tk-content, .tk-editor-content) ol {
+:where(.tk-content:not([data-tk-styles~='ul']), .tk-editor-content) ul {
   margin: 0.75em 0;
   padding-left: 1.4em;
-}
-
-:where(.tk-content, .tk-editor-content) ul {
   list-style: disc;
 }
 
-:where(.tk-content, .tk-editor-content) ol {
+:where(.tk-content:not([data-tk-styles~='ol']), .tk-editor-content) ol {
+  margin: 0.75em 0;
+  padding-left: 1.4em;
   list-style: decimal;
 }
 
@@ -174,7 +175,7 @@
   margin: 0.25em 0;
 }
 
-:where(.tk-content, .tk-editor-content) blockquote {
+:where(.tk-content:not([data-tk-styles~='blockquote']), .tk-editor-content) blockquote {
   margin: 1em 0;
   padding: 0.25em 0 0.25em 1em;
   border-left: 3px solid var(--tk-border);
@@ -194,7 +195,7 @@
 }
 
 /* ── 表格 ──────────────────────────────────────────────────────────────────── */
-.tk-content .tk-table-wrap {
+.tk-content:where(:not([data-tk-styles~='table'])) .tk-table-wrap {
   margin: 12px 0;
   width: 100%;
   overflow-x: auto;
@@ -203,7 +204,7 @@
   background: var(--tk-card);
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) table {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) table {
   border-collapse: collapse;
   width: 100%;
   min-width: 100%;
@@ -225,30 +226,30 @@
   overflow-x: auto;
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) thead {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) thead {
   background: var(--tk-surface-low);
   color: var(--tk-text-main);
   font-weight: 600;
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) thead tr {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) thead tr {
   border-bottom: 1px solid color-mix(in srgb, var(--tk-table-border) 60%, transparent);
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) tbody tr {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) tbody tr {
   border-bottom: 1px solid color-mix(in srgb, var(--tk-table-border) 40%, transparent);
   transition: background-color 0.15s ease;
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) tbody tr:hover {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) tbody tr:hover {
   background: color-mix(in srgb, var(--tk-surface-low) 40%, transparent);
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) tbody {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) tbody {
   color: var(--tk-text-body);
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) th {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) th {
   padding: var(--tk-table-cell-padding-y) var(--tk-table-cell-padding-x);
   font-size: 0.75rem;
   font-weight: 600;
@@ -257,21 +258,58 @@
   white-space: nowrap;
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) td {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) td {
   padding: var(--tk-table-cell-padding-y) var(--tk-table-cell-padding-x);
   font-size: 0.75rem;
   color: var(--tk-text-body);
   border-right: 1px solid color-mix(in srgb, var(--tk-table-border) 40%, transparent);
 }
 
-:where(.tk-content, .tk-editor-content, .tk-editor) th:last-child,
-:where(.tk-content, .tk-editor-content, .tk-editor) td:last-child {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) th:last-child,
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) td:last-child {
   border-right: 0;
 }
 
 /* 表格列宽以 <colgroup><col width> 为准，不用 width:100% 覆盖列组 */
-:where(.tk-content, .tk-editor-content, .tk-editor) colgroup {
+:where(.tk-content:not([data-tk-styles~='table']), .tk-editor-content, .tk-editor) colgroup {
   width: auto;
+}
+/* 列宽拖拽手柄：prosemirror-tables 只生成无尺寸的空 div，需要 SDK 给默认尺寸。
+   宿主导入本包样式后即可直接拖动列边界，不需要额外配置表格手柄样式。 */
+:where(.tk-editor-content, .tk-editor) table th,
+:where(.tk-editor-content, .tk-editor) table td {
+  position: relative;
+}
+
+:where(.tk-editor-content, .tk-editor) .column-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--tk-tertiary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tk-card) 65%, transparent);
+  opacity: 0.92;
+  z-index: 5;
+  pointer-events: none;
+}
+
+:where(.tk-editor-content, .tk-editor) .resize-cursor {
+  cursor: col-resize;
+}
+:where(.tk-editor-content, .tk-editor) table .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--tk-tertiary) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tk-tertiary) 45%, transparent);
+  pointer-events: none;
+}
+
+:where(.tk-editor-content[contenteditable='false'], .tk-editor[contenteditable='false']) .column-resize-handle {
+  display: none;
 }
 
 /* ── 代码 ──────────────────────────────────────────────────────────────────── */
@@ -285,7 +323,7 @@
   border: 1px solid color-mix(in srgb, var(--tk-border) 30%, transparent);
 }
 
-:where(.tk-content, .tk-editor-content) pre {
+:where(.tk-content:not([data-tk-styles~='pre']), .tk-editor-content) pre {
   margin: 1em 0;
   overflow-x: auto;
   border-radius: 12px;
@@ -297,7 +335,7 @@
   font-family: var(--tk-font-mono);
 }
 
-:where(.tk-content, .tk-editor-content) pre code {
+:where(.tk-content:not([data-tk-styles~='pre']), .tk-editor-content) pre code {
   padding: 0;
   border: 0;
   background: transparent;
@@ -318,16 +356,45 @@
 /* ── 流式光标 ──────────────────────────────────────────────────────────────── */
 .tk-cursor {
   display: inline-block;
-  width: 2px;
+  width: var(--tk-cursor-width, 2px);
   margin-left: 2px;
   vertical-align: text-bottom;
-  color: var(--tk-text-main);
+  color: var(--tk-cursor-color, var(--tk-text-main));
   animation: tk-cursor-blink 1s steps(2, start) infinite;
+}
+
+/* 自定义 tail 允许任意 ReactNode：不再固定 2px 宽，也不强制闪烁 */
+.tk-cursor--custom {
+  width: auto;
+  animation: none;
 }
 
 @keyframes tk-cursor-blink {
   to {
     visibility: hidden;
+  }
+}
+
+/* 末块轻量动画：仅 loading 态且显式开启，尊重系统减弱动效设置 */
+.tk-stream--animated[data-tk-streaming='loading'] .tk-content > :last-child {
+  animation: tk-stream-block-in 220ms ease-out both;
+}
+
+@keyframes tk-stream-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-cursor,
+  .tk-stream--animated[data-tk-streaming='loading'] .tk-content > :last-child {
+    animation: none;
   }
 }
 

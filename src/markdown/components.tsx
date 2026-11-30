@@ -15,6 +15,8 @@
  */
 import React from 'react';
 import type { Components } from 'react-markdown';
+import type { IncompleteKind } from '../internal/markdown/streaming-syntax';
+import { useMarkdownStream } from './stream-context';
 
 const BR_TEXT_SPLIT_REGEX = /(<(?:br(?:\s+[^>]*)?\/?>|\/\s*br>)|&lt;(?:\/|\s*)?br\s*\/?&gt;)/gi;
 const EXACT_BR_TEXT_REGEX = /^(?:<(?:br(?:\s+[^>]*)?\/?>|\/\s*br>)|&lt;(?:\/|\s*)?br\s*\/?&gt;)$/i;
@@ -59,12 +61,103 @@ function renderCellChildren(children: React.ReactNode): React.ReactNode {
   return children;
 }
 
+type SpanProps = React.ComponentProps<'span'> & {
+  node?: unknown;
+  'data-tk-incomplete'?: IncompleteKind;
+  'data-tk-marker'?: string;
+  'data-tk-tag'?: string;
+  'data-tk-attrs'?: string;
+};
+
+type DivProps = React.ComponentProps<'div'> & {
+  node?: unknown;
+  'data-tk-tag'?: string;
+  'data-tk-attrs'?: string;
+};
+
+/** 解析插件写入的 JSON 属性；只保留字符串值，损坏时回退空对象。 */
+function parseCustomTagAttributes(raw: unknown): Record<string, string> {
+  if (typeof raw !== 'string' || !raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const attributes: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string') attributes[key] = value;
+    }
+    return attributes;
+  } catch {
+    return {};
+  }
+}
+
+interface CustomTagContentProps {
+  component: React.ComponentType<import('./types').CustomTagProps>;
+  name: string;
+  rawAttributes: unknown;
+  children?: React.ReactNode;
+}
+
+function CustomTagContent({ component: Component, name, rawAttributes, children }: CustomTagContentProps) {
+  return (
+    <Component name={name} attributes={parseCustomTagAttributes(rawAttributes)}>
+      {children}
+    </Component>
+  );
+}
+
+/** 块级自定义标签：优先渲染宿主组件，缺省回退为带 data 属性的 div。 */
+function CustomTagBlock({ children, node: _node, ...props }: DivProps) {
+  const { customTagComponents } = useMarkdownStream();
+  const tag = props['data-tk-tag'];
+  const Component = tag ? customTagComponents?.[tag] : undefined;
+  if (!tag || !Component) return <div {...props}>{children}</div>;
+  return (
+    <CustomTagContent
+      component={Component}
+      name={tag}
+      rawAttributes={props['data-tk-attrs']}
+    >
+      {children}
+    </CustomTagContent>
+  );
+}
+
+/** 占位模式下承载 `data-tk-incomplete` 的 span，按 kind 分派宿主骨架组件。 */
+function IncompleteSpan({ children, node: _node, ...props }: SpanProps) {
+  const { incompleteMarkdownComponentMap, customTagComponents } = useMarkdownStream();
+  const tag = props['data-tk-tag'];
+  if (tag) {
+    const Component = customTagComponents?.[tag];
+    if (!Component) return <span {...props}>{children}</span>;
+    return (
+      <CustomTagContent
+        component={Component}
+        name={tag}
+        rawAttributes={props['data-tk-attrs']}
+      >
+        {children}
+      </CustomTagContent>
+    );
+  }
+  const kind = props['data-tk-incomplete'];
+  if (!kind) return <span {...props}>{children}</span>;
+  const Skeleton = incompleteMarkdownComponentMap?.[kind];
+  const marker = props['data-tk-marker'] ?? '';
+  return (
+    <span {...props}>
+      {Skeleton ? <Skeleton kind={kind} marker={marker}>{children}</Skeleton> : children}
+    </span>
+  );
+}
+
 export const defaultMarkdownComponents: Components = {
   table: ({ children, ...props }) => (
     <div className="tk-table-wrap">
       <table {...props}>{children}</table>
     </div>
   ),
+  div: CustomTagBlock,
   td: ({ children, ...props }) => (
     <td {...props}>{renderCellChildren(children)}</td>
   ),
@@ -96,4 +189,5 @@ export const defaultMarkdownComponents: Components = {
       {children}
     </a>
   ),
+  span: IncompleteSpan,
 };

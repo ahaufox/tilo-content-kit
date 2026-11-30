@@ -4,8 +4,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
-import fs from 'node:fs';
-import path from 'node:path';
+import { readSourceStyles } from './helpers/read-source-styles';
 
 vi.mock('@tiptap/react/menus', () => ({
   BubbleMenu: ({ children, className }: any) => {
@@ -61,8 +60,7 @@ describe('RichEditor', () => {
 
   it('B1/N1 强校验：源码静态强审计全量覆盖所有 disabled 规则（含嵌套规则），确保绝无 pointer-events:none 或 opacity 降级', () => {
     // 1. 物理样式源码静态强审计：读取 index.css，全量扫描所有含 --disabled 的规则块
-    const cssPath = path.resolve(__dirname, '../src/styles/index.css');
-    const cssContent = fs.readFileSync(cssPath, 'utf-8');
+    const cssContent = readSourceStyles();
 
     // 匹配所有包含 --disabled 的规则块
     const disabledRulesRegex = /([^{}]*--disabled[^{}]*)\{([^}]+)\}/g;
@@ -205,8 +203,7 @@ describe('RichEditor', () => {
   });
 
   it('S4 验证：占位符选择器匹配修复，包含 .is-editor-empty 正确规则', () => {
-    const cssPath = path.resolve(__dirname, '../src/styles/index.css');
-    const cssContent = fs.readFileSync(cssPath, 'utf-8');
+    const cssContent = readSourceStyles();
 
     // 确保占位符规则不再使用不匹配的 .tk-editor-content .ProseMirror
     expect(cssContent).not.toMatch(/\.tk-editor-content\s+\.ProseMirror\s+p\.is-editor-empty/);
@@ -235,8 +232,7 @@ describe('RichEditor', () => {
   });
 
   it('W4 验证：源码包含 .tk-editor-box:focus-within 聚焦边框与光环样式，且 disabled 态安全隔离', () => {
-    const cssPath = path.resolve(__dirname, '../src/styles/index.css');
-    const cssContent = fs.readFileSync(cssPath, 'utf-8');
+    const cssContent = readSourceStyles();
 
     // 匹配 .tk-editor-box:focus-within
     expect(cssContent).toMatch(/\.tk-editor-box:focus-within:not\(\.tk-editor-box--disabled\)\s*\{[^}]*border-color:/);

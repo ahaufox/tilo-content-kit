@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:444532e6930bbf9d -->
+<!-- 类型摘要 sha256:9c7d1b82eeba7d06 -->
 
 ## 运行时导出符号
 
@@ -19,6 +19,8 @@
 - `INDEX_COL_WIDTH_PX`
 - `MAX_COL_RATIO`
 - `MAX_SAMPLE_ROWS`
+- `READABLE_MIN_COL_WIDTH_PX`
+- `READABLE_PROSE_CELL_UNITS`
 - `TABLE_COMPACT_HEADER_RE`
 - `TABLE_INDEX_HEADER_RE`
 - `TABLE_LONG_HEADER_RE`
@@ -114,10 +116,13 @@ declare function sanitizeHtml(dirtyHtml: string): string;
  *   1. 智能识别表头特征（序号列紧凑化固定，保证“序号”二字及 padding 不被强制换行；短元数据列适度紧凑；长文本列弹性分配）。
  *   2. 第一行（表头）加权与防折行保底：当第一行内容长度大于数据行时，重点参考表头（赋予高密度权重），而非被数据行简单平均稀释；
  *      并根据表头字符数动态推导每列的最小安全宽度。
- *   3. 按比例分配并在总宽边界内归一化，输出精确的像素宽度数组，供 Tiptap 和富文本展示使用。
+ *   3. 内容感知的可读下限：表头推算的 min 只保证“表头不折字”，承载长正文的窄列仍会被压到 48px（中文正文一字一行）。
+ *      因此对含长文本数据行的列追加可读下限（列数过多时以均分额封顶，避免整表溢出页面）。
+ *   4. 按比例分配并在总宽边界内归一化，输出精确的像素宽度数组，供 Tiptap 和富文本展示使用。
  *
  * 变更说明：
  *   - [2026-08-16] 初始实现：对齐后端 Word 导出表格布局算法，支持智能表头识别、第一行加权与序号紧凑化
+ *   - [2026-12-01] 列宽参考数据单元格实际内容：新增可读下限，最小宽度不足时按最小宽度比例压缩而非均分
  *
  * HTML 注入（含不可信输入加固）见 `table-html-inject.ts`。
  */
@@ -145,6 +150,8 @@ declare const HEADER_WEIGHT_BOOST = 1.15;
 declare const MAX_COL_RATIO = 0.55;
 declare const EXTREME_OUTLIER_RATIO = 20;
 declare const MAX_SAMPLE_ROWS = 200;
+declare const READABLE_MIN_COL_WIDTH_PX = 88;
+declare const READABLE_PROSE_CELL_UNITS = 8;
 /**
  * 估算单元格的可见字符宽度权重（CJK 字符 = 2.0，ASCII/数字 = 1.0）
  */
@@ -158,6 +165,9 @@ interface ColumnAnalysis {
 }
 /**
  * 深度分析表格每列的表头特征、数据密度及防折行最小安全宽度
+ *
+ * 最小宽度来源有二：① 表头字符数推算（保证表头不折字，与后端 SSOT 一致）；
+ * ② 数据行正文检测后的可读下限（浏览器渲染增补，避免长正文列被压成一字一行）。
  */
 declare function analyzeTableColumnDetails(rows: string[][], totalWidthPx?: number): ColumnAnalysis;
 /**
@@ -188,7 +198,7 @@ declare function calculateTableColumnWidths(rows: string[][], totalWidthPx?: num
  */
 declare function injectTableWidthsToHtml(html: string, totalWidthPx?: number): string;
 
-export { BASE_MIN_COL_WIDTH_PX, BASE_PADDING_PX, CHAR_WIDTH_UNIT_PX, type ColumnAnalysis, type ColumnCategory, DEFAULT_TABLE_WIDTH_PX, EXTREME_OUTLIER_RATIO, FIRST_COL_WIDTH_PX, HEADER_WEIGHT_BOOST, INDEX_COL_MAX_WIDTH_PX, INDEX_COL_MIN_WIDTH_PX, INDEX_COL_WIDTH_PX, MAX_COL_RATIO, MAX_SAMPLE_ROWS, TABLE_COMPACT_HEADER_RE, TABLE_INDEX_HEADER_RE, TABLE_LONG_HEADER_RE, analyzeTableColumnDetails, calculateTableColumnWidths, containsDisguisedMarkdown, detectMarkdown, getPrintablePageWidthPx, injectTableWidthsToHtml, isBlockContent, isHtml, isHtmlSubstantivelyEmpty, isMarkdown, measureCellLength, sanitizeHtml };
+export { BASE_MIN_COL_WIDTH_PX, BASE_PADDING_PX, CHAR_WIDTH_UNIT_PX, type ColumnAnalysis, type ColumnCategory, DEFAULT_TABLE_WIDTH_PX, EXTREME_OUTLIER_RATIO, FIRST_COL_WIDTH_PX, HEADER_WEIGHT_BOOST, INDEX_COL_MAX_WIDTH_PX, INDEX_COL_MIN_WIDTH_PX, INDEX_COL_WIDTH_PX, MAX_COL_RATIO, MAX_SAMPLE_ROWS, READABLE_MIN_COL_WIDTH_PX, READABLE_PROSE_CELL_UNITS, TABLE_COMPACT_HEADER_RE, TABLE_INDEX_HEADER_RE, TABLE_LONG_HEADER_RE, analyzeTableColumnDetails, calculateTableColumnWidths, containsDisguisedMarkdown, detectMarkdown, getPrintablePageWidthPx, injectTableWidthsToHtml, isBlockContent, isHtml, isHtmlSubstantivelyEmpty, isMarkdown, measureCellLength, sanitizeHtml };
 
 import './chunk.js';
 export { ensureHtml, ensureInlineHtml, ensureSelectionHtml, htmlToMarkdown } from './chunk.js';

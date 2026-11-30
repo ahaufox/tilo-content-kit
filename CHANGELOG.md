@@ -8,6 +8,30 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.7] - 2026-11-30
+
+### 新增
+
+- **Mermaid 独立子入口（`/mermaid`）**：
+  - 新增 `MermaidDiagram`，只负责已闭合的 Mermaid 源码 → SVG；不接管 Markdown 解析，也不改变 `/markdown` 的代码块默认渲染，宿主在 `code` 渲染器里显式替换即可；
+  - `mermaid` 声明为 optional peer（`peerDependenciesMeta.optional`），仓库内用 `devDependencies` 精确版本测试；入口文件不静态 import，只有客户端 `hasNextChunk === false` 后才动态 `import('mermaid')`，主包与 `/markdown` 模块图不包含 mermaid；
+  - 流式占位：`hasNextChunk` 为 true 时只显示源码，不解析、不渲染；闭合后进入串行渲染队列，仅保留最新一次结果，旧请求晚到直接丢弃；卸载/超时/失败均清理临时 DOM；
+  - 错误兜底：空源码、`mermaid.parse` 失败、`render` 抛错/空 SVG、超时、依赖缺失统一回退为可复制源码；`onError` 上报结构化错误（默认不暴露内部堆栈），`errorFallback` 可自定义文案与重试按钮；
+  - 主题适配：默认 `theme="auto"` 从容器 `--tk-bg` / `--tk-card` / `--tk-border` / `--tk-tertiary` / `--tk-text-*` / `--tk-font-family-body` 推导 `themeVariables`，统一传 `theme: 'base'`；监听祖先 `class` / `style` / `data-theme` 与系统亮暗切换并重渲染；也支持显式 `light` / `dark` / `{ mode, variables }`；
+  - 随包样式新增 `.tk-mermaid` 容器、源码占位、错误态与重试按钮规则，全部消费 `--tk-*`。
+
+### 修复
+
+- **流式 Markdown 竞态与误判**：未闭合链接只截断到当前行目标地址，保留后续正文；代码围栏/缩进代码内的 `|---` 不再被改写成表格分隔行，表头必须与分隔行相邻；列表/标题/引用/表格行之间不跨块配对粗体，落单 `*` 转义保证补全幂等；`useStreaming` 连续追加不再重置 timer。
+- **自定义标签属性净化**：拦截 `style` / `srcdoc` / `srcset` 与 `javascript:` / `vbscript:` / `data:` URL，宿主展开 attributes 时不再直出危险属性。
+- **表格单元格 `<br>` 兜底**：`BR_TEXT_SPLIT_REGEX` 拆出非全局 `test` 副本，避免模块级 `/gi` 的 `lastIndex` 残留导致后续单元格漏判（T11）。
+- **表格首尾空行预处理**：改逐行扫描，去掉嵌套量词，消除长表格行回溯风险（T10）。
+
+### 变更
+
+- `/mermaid` 不在本期提供 SVG/PNG 导出；`debounceMs` 默认 0，只在代码块闭合后渲染一次。
+- Demo 新增 Mermaid 演示卡：流式未闭合占位、闭合后渲染、错误源码回退、亮暗主题切换与接入代码。
+
 ## [0.6.6] - 2026-11-30
 
 ### 新增

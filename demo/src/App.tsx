@@ -3,7 +3,7 @@
  *
  * 综合演示不再是一组按入口拆开的 Demo，而是一篇由 SDK 自己流式渲染的能力导览：
  * 标题、表格、代码块、提示卡、引用和链接都在推流过程中出现，读者看到的内容
- * 本身就是对七个入口的介绍。原来的能力总览、按场景接入与七入口演示不再渲染。
+ * 本身就是对八个入口的介绍。原来的能力总览、按场景接入与七入口演示不再渲染。
  */
 import DemoSection from './DemoSection';
 import MermaidSection from './components/MermaidSection';
@@ -43,7 +43,7 @@ export function App() {
             </h1>
             <p className="lede">
               一篇由 @tilo-ui/content-kit 现场流式渲染的能力导览：标题、表格、代码块、
-              提示卡、引用、链接和暗色主题，都随着 token 到达逐段出现。七个入口写在同一篇文档里，
+              提示卡、引用、链接和暗色主题，都随着 token 到达逐段出现。八个入口写在同一篇文档里，
               不再拆成一节节说明。
             </p>
             <div className="hero-actions">

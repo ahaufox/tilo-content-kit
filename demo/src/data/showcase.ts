@@ -17,7 +17,7 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 
 # 一份会自己写自己的文档
 
-**@tilo-ui/content-kit** 把 AI 输出从 token 流变成可编辑文档。下面这张表既是目录，也是七个入口的职责边界。
+**@tilo-ui/content-kit** 把 AI 输出从 token 流变成可编辑文档。下面这张表既是目录，也是八个入口的职责边界。
 
 <note tone="info" title="你正在看的就是 Demo">
 左侧是当前流式前缀，右侧是同一份 Markdown 的静态终稿；两侧共用插件、预处理与主题。滚动到这里会自动开演，也可以暂停、重播、切换暗色。工具栏里的「骨架占位」「关闭默认样式」分别对应 incompleteMarkdown 与 disableDefaultStyles；左栏底部的渲染次数与耗时来自 debug.onMetrics。
@@ -26,6 +26,7 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 | 入口 | 职责 | 最小 API |
 | :-- | --- | --- |
 | /markdown | 流式与静态 Markdown | StreamingMarkdown / MarkdownContent |
+| /mermaid | Mermaid 图表渲染 | MermaidDiagram |
 | /convert | Markdown ⇄ HTML | ensureHtml / htmlToMarkdown |
 | /content | 形态判定与清洗 | sanitizeHtml / isMarkdown |
 | /legal | 中文公文归一化 | normalizeLegalMarkdown |

@@ -15,7 +15,7 @@
 
 ## ✨ 特性
 
-- 🧩 **多入口、按需引入**：`/content` `/convert` `/legal` `/markdown` `/tiptap` `/collab` `/theme`，各入口彼此独立。
+- 🧩 **多入口、按需引入**：`/content` `/convert` `/legal` `/markdown` `/mermaid` `/tiptap` `/collab` `/theme`，各入口彼此独立。
 - 🌊 **SSE 流式 Markdown 渲染**：为 AI Agent 后端的 SSE 输出而生，静态与增量（流式）渲染同源，边收边渲染，零闪烁。
 - 🔁 **HTML ⇄ Markdown 双向转换**：`marked` + `turndown` 只在真正需要时引入。
 - 📐 **Tiptap 表格扩展**：可持久化列宽 + 工具，不止于默认表格。
@@ -32,7 +32,7 @@ pnpm add @tilo-ui/content-kit@<version>
 
 > 包发布在公开 registry（CNB 公有源）：`https://npm.cnb.cool/tilo-work/tilo-npm-content-kit/-/packages/`，安装即用，无需私有凭据。源码公开托管于 GitHub，欢迎 fork 与贡献。
 
-React / Tiptap / Yjs 等由宿主提供（`peerDependencies`），SDK 不打包它们——同一应用内需保证单一版本实例。
+React / Tiptap / Yjs / mermaid 等由宿主提供（`peerDependencies`），SDK 不打包它们——同一应用内需保证单一版本实例。`mermaid` 仅在使用 `/mermaid` 子入口时需要安装。
 
 ## 🚀 快速开始
 
@@ -56,6 +56,7 @@ const { style } = themeStyle(profile.tokens);
 | `/convert` | HTML ⇄ Markdown 转换 |
 | `/legal` | 中国法律文书域规则（零依赖） |
 | `/markdown` | 统一 Markdown 渲染（静态 / 流式同源） |
+| `/mermaid` | Mermaid 图表渲染（独立子入口，运行时动态加载 mermaid） |
 | `/tiptap` | Tiptap 扩展（可持久化列宽表格） |
 | `/collab` | Yjs 协同装配（撤销隔离、awareness） |
 | `/theme` | 主题 token 契约（`themeStyle()`） |
@@ -100,6 +101,40 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
 - `hasNextChunk` 控制「还有后续分片」：`true` 时自动补全尾部未闭合的粗体 / 代码 / 表格分隔行等并显示光标，`false` 时回到静态终态；`incompleteMarkdown="placeholder"` 可把未闭合片段交给骨架组件。
 - 白名单自定义标签用 `customTags` + `customTagComponents`（如 `<think>`），非白名单标签保持纯文本；`disableDefaultStyles` 可按 `table / ul / ol / pre / blockquote` 关闭默认样式。
 - 业务专属逻辑（引用锚点、法律归一化预处理）由宿主在二者之上叠加，SDK 不内嵌产品规则。
+
+## 🧜 Mermaid 图表
+
+`/mermaid` 是独立子入口，不进入 `/markdown` 的默认模块图。宿主需自行安装 `mermaid@11`（optional peer），并在 `/markdown` 的 `code` 渲染器里显式替换为 `MermaidDiagram`：
+
+```bash
+pnpm add @tilo-ui/content-kit mermaid
+```
+
+```tsx
+import { MarkdownContent, defaultMarkdownComponents } from '@tilo-ui/content-kit/markdown';
+import { MermaidDiagram } from '@tilo-ui/content-kit/mermaid';
+
+const components = {
+  ...defaultMarkdownComponents,
+  code: ({ className, children, ...props }) =>
+    className?.includes('language-mermaid') ? (
+      <MermaidDiagram
+        code={String(children ?? '').replace(/\n$/, '')}
+        hasNextChunk={streaming} // 围栏未闭合时只显示源码，不解析、不渲染
+        theme="auto"             // 从容器 --tk-* token 推导；也支持 light / dark / 自定义 variables
+      />
+    ) : (
+      <code className={className} {...props}>{children}</code>
+    ),
+};
+
+<MarkdownContent content={source} components={components} />
+```
+
+- `mermaid` 运行时在客户端动态 `import('mermaid')`；SSR 只输出源码占位，主包与 `/markdown` 模块图不含 mermaid。
+- 渲染失败、空 SVG、超时或未安装依赖时回退为可复制的源码；默认文案不暴露内部堆栈，`onError` 可上报，`errorFallback` 可替换为自定义重试 UI。
+- 同一实例的新请求会忽略旧结果；组件卸载清理 Mermaid 临时 DOM。主题通过 `theme: 'base'` + `themeVariables` 注入，跟随容器 `--tk-*` 与 `data-theme` / `class` 切换。
+- 本期不做 SVG/PNG 导出；`debounceMs` 默认 0，只在代码块闭合后渲染一次。
 
 ## 🤝 参与开发
 

@@ -7,7 +7,7 @@
  * 闭合后组件只渲染一次 SVG。主题切换通过外层注入 --tk-* token，组件用
  * theme="auto" 自动跟随，不依赖硬编码亮/暗主题。
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ComponentType } from 'react';
+import { Children, useEffect, useMemo, useState, type CSSProperties, type ComponentType } from 'react';
 import type { Components } from 'react-markdown';
 import { MarkdownContent, defaultMarkdownComponents } from '@tilo-ui/content-kit/markdown';
 import { MermaidDiagram } from '@tilo-ui/content-kit/mermaid';
@@ -98,9 +98,10 @@ export function MermaidSection() {
       code: (props) => {
         const { className, children } = props;
         if (typeof className === 'string' && className.includes('language-mermaid')) {
+          const source = Children.toArray(children).join('');
           return (
             <MermaidDiagram
-              code={String(children).replace(/\n$/, '')}
+              code={source.replace(/\n$/, '')}
               hasNextChunk={!done}
               theme="auto"
               className="mermaid-demo-diagram"
@@ -149,7 +150,7 @@ export function MermaidSection() {
           <div className="demo-progress-fill" style={{ width: `${progress}%` }} />
         </div>
         <span className="demo-progress-text">
-          {done ? '围栏已闭合，等待渲染' : playing ? '推流中' : '待开始'} ·{' '}
+          {done ? '围栏已闭合' : playing ? '推流中' : '待开始'} ·{' '}
           {emitted}/{STREAM_CODE.length} 字符
         </span>
       </div>

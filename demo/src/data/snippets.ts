@@ -62,7 +62,7 @@ const components = {
   code: ({ className, children, ...props }) =>
     className?.includes('language-mermaid') ? (
       <MermaidDiagram
-        code={String(children).replace(/\\n$/, '')}
+        code={String(children ?? '').replace(/\\n$/, '')}
         hasNextChunk={streaming}
       />
     ) : (

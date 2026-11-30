@@ -406,6 +406,41 @@ body {
   background: var(--tk-bg, #0f172a);
 }
 
+/* ── Mermaid 演示 ─────────────────────────────────────── */
+.mermaid-demo-scope {
+  padding: 20px 16px;
+  background: var(--tk-bg, var(--site-surface));
+  border-bottom: 1px solid var(--site-border);
+  transition: background-color 0.2s ease;
+}
+
+.mermaid-demo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.mermaid-demo-pane {
+  min-width: 0;
+}
+
+.mermaid-demo-pane .pane-label {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.mermaid-demo-diagram {
+  margin-top: 0;
+}
+
+@media (max-width: 860px) {
+  .mermaid-demo-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
 /* 主演示的自定义标签：全部消费 --tk-*，暗色由 themeStyle 注入后自动跟随 */
 .demo-think {
   margin: 0 0 1em;

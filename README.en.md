@@ -7,7 +7,7 @@
 [![node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](./package.json)
 
 **Live demo:** <https://ahaufox.github.io/tilo-content-kit/>
-**Version:** `0.6.3`
+**Version:** `0.6.7`
 
 ---
 
@@ -26,6 +26,7 @@ It was originally built for a legal-document production system, which is why it 
 | `@tilo-ui/content-kit/content` | Shape detection (`isHtml` / `isMarkdown` / `isBlockContent` / `containsDisguisedMarkdown` / `isHtmlSubstantivelyEmpty`), allow-list HTML sanitization, A4 table column-width allocation. Pure functions, no React, SSR-safe. | none |
 | `@tilo-ui/content-kit/convert` | Two-way HTML ⇄ Markdown conversion. | `marked`, `turndown` |
 | `@tilo-ui/content-kit/markdown` | One renderer for both static and incremental content (`MarkdownContent`, `StreamingMarkdown`), sharing plugins and styles so streaming and static output never drift. | peer |
+| `@tilo-ui/content-kit/mermaid` | Mermaid diagram renderer as an independent sub-entry. `mermaid` is an optional peer and is imported at runtime only when this entry is used. | `mermaid` (optional peer) |
 | `@tilo-ui/content-kit/legal` | Chinese legal-document normalization: strip a leading duplicated document title, bold standalone section headings, promote capitalized-number chapter lines. Zero dependencies. | none |
 | `@tilo-ui/content-kit/tiptap` | Rich-text editor plus a resizable table extension that persists `colwidth`. | peer |
 | `@tilo-ui/content-kit/collab` | Yjs collaboration assembly with isolated undo managers and awareness; transport and auth are injected by the host. | peer |
@@ -34,12 +35,12 @@ It was originally built for a legal-document production system, which is why it 
 
 `@tilo-ui/content-kit/editor` is a deprecated alias of `/tiptap` and will be removed in 1.0.
 
-Heavy capabilities — React, Tiptap, ProseMirror, Yjs — are optional `peerDependencies`. The package does not bundle them, so one application ends up with a single instance of each.
+Heavy capabilities — React, Tiptap, ProseMirror, Yjs, mermaid — are optional `peerDependencies`. The package does not bundle them, so one application ends up with a single instance of each. `mermaid` is only needed when importing the `/mermaid` entry.
 
 ## Install
 
 ```bash
-pnpm add @tilo-ui/content-kit@0.6.3
+pnpm add @tilo-ui/content-kit@0.6.7
 ```
 
 The package is published to a public registry (`https://npm.cnb.cool/tilo-work/tilo-npm-content-kit/-/packages/`) and needs no credentials. If that registry is unreachable from your network, build from source — see [Run locally](#run-locally).

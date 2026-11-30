@@ -313,8 +313,7 @@
 }
 
 /* ── 代码 ──────────────────────────────────────────────────────────────────── */
-:where(.tk-content, .tk-editor-content) :not(pre) > code {
-  border-radius: var(--tk-radius-chip);
+:where(.tk-content, .tk-editor-content) :not(pre) > code {  border-radius: var(--tk-radius-chip);
   background: var(--tk-bg);
   padding: 2px 4px;
   font-size: 0.8em;
@@ -341,6 +340,73 @@
   background: transparent;
   font-size: inherit;
   color: inherit;
+}
+
+/* ── Mermaid ───────────────────────────────────────────────────────────────── */
+.tk-mermaid {
+  margin: 1em 0;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, var(--tk-border) 40%, transparent);
+  border-radius: var(--tk-radius-block);
+  background: var(--tk-card);
+}
+
+.tk-mermaid--streaming,
+.tk-mermaid--rendering {
+  background: var(--tk-bg);
+}
+
+.tk-mermaid--error {
+  background: var(--tk-bg);
+}
+
+.tk-mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.tk-mermaid-source {
+  margin: 0;
+}
+
+.tk-mermaid-source pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.tk-mermaid-source-note,
+.tk-mermaid-source-empty {
+  margin: 0 0 8px;
+  color: var(--tk-text-muted);
+  font-size: 0.75rem;
+}
+
+.tk-mermaid-error-title {
+  margin: 0 0 8px;
+  color: var(--tk-text-muted);
+  font-size: 0.75rem;
+}
+
+.tk-mermaid-retry {
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--tk-border) 60%, transparent);
+  border-radius: var(--tk-radius-chip);
+  background: var(--tk-card);
+  color: var(--tk-tertiary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.tk-mermaid-retry:hover {
+  border-color: var(--tk-tertiary);
 }
 
 /* ── 链接 ──────────────────────────────────────────────────────────────────── */

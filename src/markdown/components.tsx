@@ -19,6 +19,12 @@ import type { IncompleteKind } from '../internal/markdown/streaming-syntax';
 import { useMarkdownStream } from './stream-context';
 
 const BR_TEXT_SPLIT_REGEX = /(<(?:br(?:\s+[^>]*)?\/?>|\/\s*br>)|&lt;(?:\/|\s*)?br\s*\/?&gt;)/gi;
+/**
+ * `.test()` 专用：不带 `/g`。全局正则在一次命中后会把 `lastIndex` 停在匹配末尾，
+ * 下一次 `test` 从该位置继续扫描，短字符串里的 `<br>` 会被误判为不存在，
+ * 导致表格单元格兜底漏渲染。`split` 不受 `lastIndex` 影响，继续用全局版本。
+ */
+const BR_TEXT_TEST_REGEX = new RegExp(BR_TEXT_SPLIT_REGEX.source, 'i');
 const EXACT_BR_TEXT_REGEX = /^(?:<(?:br(?:\s+[^>]*)?\/?>|\/\s*br>)|&lt;(?:\/|\s*)?br\s*\/?&gt;)$/i;
 
 /**
@@ -27,7 +33,7 @@ const EXACT_BR_TEXT_REGEX = /^(?:<(?:br(?:\s+[^>]*)?\/?>|\/\s*br>)|&lt;(?:\/|\s*
  */
 function renderCellChildren(children: React.ReactNode): React.ReactNode {
   if (typeof children === 'string') {
-    if (BR_TEXT_SPLIT_REGEX.test(children)) {
+    if (BR_TEXT_TEST_REGEX.test(children)) {
       const parts = children.split(BR_TEXT_SPLIT_REGEX);
       return parts.map((part, idx) => {
         if (EXACT_BR_TEXT_REGEX.test(part)) {

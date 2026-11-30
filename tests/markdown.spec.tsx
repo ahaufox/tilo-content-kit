@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import React from 'react';
 import {
   MarkdownContent,
   StreamingMarkdown,
@@ -102,6 +103,18 @@ describe('/markdown 共享构件契约', () => {
     const messy = '文本\n| 列1 | 列2 ||---|---|\n| A | B |';
     const out = preprocessMarkdown(messy);
     expect(out).toContain('\n|');
+  });
+
+  it('连续多个单元格的字面量 <br> 都走兜底渲染（test 正则不残留 lastIndex）', () => {
+    // 直接调用 td 映射，模拟宿主覆盖 remarkPlugins 后兜底路径被连续触发的场景。
+    const td = defaultMarkdownComponents.td as any;
+    const countBr = (cell: React.ReactElement<{ children?: React.ReactNode }>) =>
+      React.Children.toArray(cell.props.children).filter(
+        (child) => React.isValidElement(child) && child.type === 'br'
+      ).length;
+
+    expect(countBr(td({ children: 'a<br>b' }))).toBe(1);
+    expect(countBr(td({ children: 'abc<br>def' }))).toBe(1);
   });
 
   it('表格单元格内的各类 <br>、<br >、&lt;br&gt; 均渲染为原生 br 换行且不裸露文本', () => {

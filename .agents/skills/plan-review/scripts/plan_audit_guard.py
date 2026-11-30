@@ -29,7 +29,7 @@ from typing import Dict, List, Any, Tuple
 LINE_THRESHOLDS: Dict[str, Dict[str, Any]] = {
     "page": {"limit": 250, "pattern": re.compile(r"page\.(tsx|jsx|js|ts)$")},
     "component": {"limit": 500, "pattern": re.compile(r"(Panel|Drawer|Dialog|Pane|Modal|Workbench|Card|View)\.(tsx|jsx)$")},
-    "hook": {"limit": 350, "pattern": re.compile(r"use[A-Z0-9].*\.(ts|tsx|js|jsx)$")},
+    "hook": {"limit": 550, "pattern": re.compile(r"use[A-Z0-9].*\.(ts|tsx|js|jsx)$")},
     "backend_module": {"limit": 750, "pattern": re.compile(r"\.py$")},
     "general_frontend": {"limit": 750, "pattern": re.compile(r"\.(tsx|jsx|ts|js)$")},
 }

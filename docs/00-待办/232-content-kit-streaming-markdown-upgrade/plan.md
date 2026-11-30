@@ -1,7 +1,7 @@
 # Implementation Plan: content-kit Mermaid 子入口
 
 **专案目录**: `sdks/tilo-content-kit/docs/00-待办/232-content-kit-streaming-markdown-upgrade` | **日期**: 2026-11-30
-**目标版本**: `0.6.6`
+**目标版本**: `0.6.7`（0.6.6 已发布，不再作为本计划目标；目录名沿用原 streaming 升级专案编号，实际主题为 Mermaid 子入口）
 **范围**: 只处理 Mermaid 子入口；LaTeX、`escapeRawHtml`、`dompurifyConfig` 等其他能力不再考虑。
 
 ## 1. 入口与边界
@@ -51,8 +51,8 @@
 - 亮色/暗色切换后图表颜色跟随主题，文字对比度可读。
 - `pnpm typecheck`、`pnpm build`、`pnpm api:check` 与相关测试通过。
 
-## 7. 待定
+## 7. 已定（2026-11-30 开工）
 
-- `mermaid` 用 optionalDependency 还是 peerDependency：取决于宿主安装方式和锁文件策略。
-- 默认是否开启防抖、默认延迟多少毫秒：需要结合真实 SSE token 速率测试后定。
-- 是否支持导出 SVG/PNG：不影响本期渲染器落地，先不做。
+- **依赖方式**：`mermaid` 声明为 optional peer（`peerDependencies` + `peerDependenciesMeta.optional`），仓库内以 `devDependencies` 精确版本供测试/构建；不使用 `optionalDependencies`，避免未用 `/mermaid` 的宿主被安装 10MB+ 依赖。
+- **防抖默认值**：默认 `debounceMs = 0`，只在代码块闭合（`hasNextChunk=false`）后渲染；真实 SSE 场景需要合并尾部分片时由宿主显式传 `debounceMs`，本期不拍脑袋开默认防抖。
+- **导出 SVG/PNG**：本期不做。渲染结果只落到 DOM；后续若做，按独立 props/回调加，不改变当前组件契约。

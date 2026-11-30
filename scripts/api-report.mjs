@@ -31,6 +31,7 @@ const ENTRIES = {
   legal: 'legal.d.ts',
   theme: 'theme.d.ts',
   markdown: 'markdown.d.ts',
+  mermaid: 'mermaid.d.ts',
   tiptap: 'tiptap.d.ts',
   collab: 'collab.d.ts',
   'compat-editor': 'compat-editor.d.ts',

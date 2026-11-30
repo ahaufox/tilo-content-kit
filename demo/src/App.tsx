@@ -6,6 +6,7 @@
  * 本身就是对七个入口的介绍。原来的能力总览、按场景接入与七入口演示不再渲染。
  */
 import DemoSection from './DemoSection';
+import MermaidSection from './components/MermaidSection';
 import StartSection from './components/StartSection';
 import BoundsSection from './components/BoundsSection';
 import DocsSection from './components/DocsSection';
@@ -23,6 +24,7 @@ export function App() {
           </a>
           <nav className="nav-links">
             <a href="#demo">综合演示</a>
+            <a href="#mermaid">Mermaid</a>
             <a href="#start">开发接入</a>
             <a href="#docs">文档</a>
             <a href="#scope">边界</a>
@@ -57,6 +59,7 @@ export function App() {
           </section>
 
           <DemoSection />
+          <MermaidSection />
           <StartSection />
           <DocsSection />
           <BoundsSection />

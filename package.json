@@ -37,6 +37,11 @@
       "import": "./dist/markdown.js",
       "require": "./dist/markdown.cjs"
     },
+    "./mermaid": {
+      "types": "./dist/mermaid.d.ts",
+      "import": "./dist/mermaid.js",
+      "require": "./dist/mermaid.cjs"
+    },
     "./tiptap": {
       "types": "./dist/tiptap.d.ts",
       "import": "./dist/tiptap.js",
@@ -91,6 +96,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.0.0",
+    "mermaid": ">=11.0.0 <12",
     "remark-gfm": "^4.0.0",
     "y-websocket": "^3.0.0",
     "yjs": "^13.6.0"
@@ -150,6 +156,9 @@
     "remark-gfm": {
       "optional": true
     },
+    "mermaid": {
+      "optional": true
+    },
     "y-websocket": {
       "optional": true
     },
@@ -178,7 +187,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/turndown": "^5.0.6",
     "jsdom": "^29.1.1",
-    "react": "^19.0.0",
+    "mermaid": "11.17.2",    "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",

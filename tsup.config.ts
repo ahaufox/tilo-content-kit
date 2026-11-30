@@ -6,6 +6,8 @@ export default defineConfig({
     convert: 'src/convert/index.ts',
     legal: 'src/legal/index.ts',
     markdown: 'src/markdown/index.ts',
+    // Mermaid 独立子入口：运行时动态加载 mermaid，不影响主入口/`/markdown` 模块图
+    mermaid: 'src/mermaid/index.ts',
     tiptap: 'src/tiptap/index.ts',
     collab: 'src/collab/index.ts',
     theme: 'src/theme/index.ts',
@@ -32,6 +34,7 @@ export default defineConfig({
     'remark-gfm',
     'yjs',
     'y-websocket',
+    'mermaid',
     'prosemirror-model',
     'prosemirror-state',
     'prosemirror-tables',

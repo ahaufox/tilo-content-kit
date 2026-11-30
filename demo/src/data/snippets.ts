@@ -54,6 +54,23 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
 import '@tilo-ui/content-kit/styles.css';
 
 <MarkdownContent content={source} />`,
+  mermaid: `import { MarkdownContent, defaultMarkdownComponents } from '@tilo-ui/content-kit/markdown';
+import { MermaidDiagram } from '@tilo-ui/content-kit/mermaid';
+
+const components = {
+  ...defaultMarkdownComponents,
+  code: ({ className, children, ...props }) =>
+    className?.includes('language-mermaid') ? (
+      <MermaidDiagram
+        code={String(children).replace(/\\n$/, '')}
+        hasNextChunk={streaming}
+      />
+    ) : (
+      <code className={className} {...props}>{children}</code>
+    ),
+};
+
+<MarkdownContent content={source} components={components} />`,
   convert: `import { ensureHtml, htmlToMarkdown } from '@tilo-ui/content-kit/convert';
 
 const html = ensureHtml(markdown);

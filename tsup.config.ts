@@ -1,19 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'tsup';
+import { getBuildEntries } from './scripts/api-entry-contract.mjs';
+
+const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  exports: Record<string, unknown>;
+};
 
 export default defineConfig({
-  entry: {
-    content: 'src/content/index.ts',
-    convert: 'src/convert/index.ts',
-    legal: 'src/legal/index.ts',
-    markdown: 'src/markdown/index.ts',
-    // Mermaid 独立子入口：运行时动态加载 mermaid，不影响主入口/`/markdown` 模块图
-    mermaid: 'src/mermaid/index.ts',
-    tiptap: 'src/tiptap/index.ts',
-    collab: 'src/collab/index.ts',
-    theme: 'src/theme/index.ts',
-    // 双入口支持：./editor 与 ./tiptap 均导出 RichEditor 与 EditorToolbar
-    'compat-editor': 'src/compat/editor.ts',
-  },
+  // package.json exports 是公共入口的唯一清单；API 报告使用同一解析器。
+  entry: getBuildEntries(packageJson.exports),
   format: ['esm', 'cjs'],
   external: [
     'react',

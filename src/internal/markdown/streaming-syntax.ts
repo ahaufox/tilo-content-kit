@@ -71,6 +71,76 @@ interface ScanMasks {
 
 const FENCE_OPEN_RE = /^(\s*)(`{3,}|~{3,})(.*)$/;
 const SEPARATOR_RE = /^\|?[\s:|-]*-[\s:|-]*$/;
+const THEMATIC_BREAK_RE = /^(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const LIST_ITEM_RE = /^([ \t]*)((?:[-*+]|\d+[.)])\s+)/;
+
+function leadingIndent(text: string): number {
+  let width = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === ' ') width += 1;
+    else if (ch === '\t') width += 4 - (width % 4);
+    else break;
+  }
+  return width;
+}
+
+function markIndentedLines(lines: MarkdownLine[], fence: Uint8Array, indented: Uint8Array): void {
+  let canStartIndented = true;
+  let prevWasIndented = false;
+  let listIndentStack: number[] = [];
+
+  for (const line of lines) {
+    if (fence[line.start] === 1) {
+      listIndentStack = [];
+      canStartIndented = true;
+      prevWasIndented = false;
+      continue;
+    }
+    if (!line.text.trim()) {
+      canStartIndented = true;
+      prevWasIndented = false;
+      continue;
+    }
+
+    const indent = leadingIndent(line.text);
+    if (prevWasIndented && indent >= 4) {
+      maskRange(indented, line.start, line.end);
+      canStartIndented = true;
+      continue;
+    }
+    prevWasIndented = false;
+
+    while (listIndentStack.length > 0 && listIndentStack[listIndentStack.length - 1] > indent) {
+      listIndentStack.pop();
+    }
+
+    const listMatch = LIST_ITEM_RE.exec(line.text);
+    const activeTop = listIndentStack.length > 0 ? listIndentStack[listIndentStack.length - 1] : null;
+    if (canStartIndented && activeTop !== null && indent >= activeTop + 4) {
+      maskRange(indented, line.start, line.end);
+      prevWasIndented = true;
+      canStartIndented = true;
+      continue;
+    }
+
+    if (listMatch) {
+      const contentIndent = leadingIndent(listMatch[1] + listMatch[2]);
+      listIndentStack.push(contentIndent);
+      canStartIndented = false;
+      continue;
+    }
+
+    if (canStartIndented && listIndentStack.length === 0 && indent >= 4) {
+      maskRange(indented, line.start, line.end);
+      prevWasIndented = true;
+      canStartIndented = true;
+      continue;
+    }
+
+    canStartIndented = false;
+  }
+}
 
 function splitLines(src: string): MarkdownLine[] {
   const lines: MarkdownLine[] = [];
@@ -140,12 +210,8 @@ function buildMasks(src: string, lines: MarkdownLine[]): { masks: ScanMasks; pre
     });
   }
 
-  // 缩进代码块：4 空格 / Tab 起始行。列表续行也可能缩进，
-  // 但流式补全宁可少补也不改写代码内容，因此统一跳过。
-  for (const line of lines) {
-    if (fence[line.start]) continue;
-    if (/^(?: {4}|\t)/.test(line.text)) maskRange(indented, line.start, line.end);
-  }
+  // 缩进代码块：仅在文档首 / 空行后且不属于列表续行时标记，保留列表续行正文与缩进代码隔离。
+  markIndentedLines(lines, fence, indented);
 
   // 反斜杠转义：被转义字符不参与标记判定（先于行内代码计算）。
   for (let i = 0; i < src.length - 1; i += 1) {
@@ -154,7 +220,7 @@ function buildMasks(src: string, lines: MarkdownLine[]): { masks: ScanMasks; pre
 
   // 行内代码：成对的反引号串予以屏蔽；尾部落单的串记为 incomplete。
   for (const line of lines) {
-    if (fence[line.start]) continue;
+    if (fence[line.start] || indented[line.start]) continue;
     const runs: Array<{ start: number; end: number; len: number }> = [];
     let i = line.start;
     while (i < line.end) {
@@ -181,7 +247,7 @@ function buildMasks(src: string, lines: MarkdownLine[]): { masks: ScanMasks; pre
         prefixRanges.push({
           kind: 'inlineCode',
           start: runs[a].start,
-          end: src.length,
+          end: line.end,
           marker,
           close: emptyTail ? '' : marker,
           replacement: emptyTail ? '' : undefined,
@@ -204,15 +270,44 @@ function isMasked(masks: ScanMasks, index: number): boolean {
 }
 
 /** 行首是否开启新的块级容器：列表项、标题、引用、表格行、分隔线。 */
-function startsBlock(line: MarkdownLine): boolean {
-  const text = line.text.trimStart();
-  if (!text) return false;
-  if (/^#{1,6}(?:\s|$)/.test(text)) return true;
-  if (/^>/.test(text)) return true;
-  if (/^(?:[-*+]|\d+[.)])\s+/.test(text)) return true;
-  if (/^\|/.test(text)) return true;
-  if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(text)) return true;
+function startsBlockText(text: string): boolean {
+  const trimmed = text.trimStart();
+  if (!trimmed) return false;
+  if (/^#{1,6}(?:\s|$)/.test(trimmed)) return true;
+  if (/^>/.test(trimmed)) return true;
+  if (/^(?:[-*+]|\d+[.)])\s+/.test(trimmed)) return true;
+  if (/^\|/.test(trimmed)) return true;
+  if (THEMATIC_BREAK_RE.test(trimmed)) return true;
   return false;
+}
+
+function startsBlock(line: MarkdownLine): boolean {
+  return startsBlockText(line.text);
+}
+
+interface QuotePrefix {
+  depth: number;
+  content: string;
+}
+
+/** 剥离 CommonMark 引用前缀，返回引用深度与块内内容。 */
+function parseQuotePrefix(text: string): QuotePrefix {
+  let cursor = 0;
+  let depth = 0;
+  while (cursor < text.length) {
+    let next = cursor;
+    let spaces = 0;
+    while (next < text.length && text[next] === ' ' && spaces < 3) {
+      next += 1;
+      spaces += 1;
+    }
+    if (text[next] !== '>') break;
+    depth += 1;
+    next += 1;
+    if (text[next] === ' ' || text[next] === '\t') next += 1;
+    cursor = next;
+  }
+  return { depth, content: depth > 0 ? text.slice(cursor) : text };
 }
 
 /** 扫描成对标记；段落（空行）重置，尾部落单者记为未闭合。 */
@@ -224,16 +319,24 @@ function scanPairedMarker(
   kind: IncompleteKind
 ): IncompleteRange | null {
   let open: number | null = null;
+  let quoteDepth = 0;
   const isUnderscore = marker === '_';
   const isSingleStar = marker === '*';
 
   for (const line of lines) {
     const fenced = masks.fence[line.start] === 1;
     const indented = masks.indented[line.start] === 1;
-    if (!line.text.trim() || fenced || indented || startsBlock(line)) {
+    const quote = parseQuotePrefix(line.text);
+    const quoteChanged = quote.depth !== quoteDepth;
+    const empty = !line.text.trim() || (quote.depth > 0 && !quote.content.trim());
+    const contentTrimmed = (quote.depth > 0 ? quote.content : line.text).trimStart();
+    const thematicBreak = THEMATIC_BREAK_RE.test(contentTrimmed);
+    const blockStart = quote.depth > 0 ? startsBlockText(quote.content) : startsBlock(line);
+    if (empty || fenced || indented || quoteChanged || thematicBreak || blockStart) {
       open = null;
     }
-    if (fenced || indented) continue;
+    quoteDepth = fenced || indented ? 0 : quote.depth;
+    if (fenced || indented || empty || thematicBreak) continue;
     let i = line.start;
     while (i <= line.end - marker.length) {
       if (!src.startsWith(marker, i) || isMasked(masks, i)) {
@@ -241,7 +344,22 @@ function scanPairedMarker(
         continue;
       }
       // `*` 与 `**` 分行扫描，避免把粗体误判为斜体；`__` 不在本期支持范围。
+      // 但奇偶匹配下的奇数长度 `*` 串（如 `***`）同时承担内层 italic 闭合与外层 bold 闭合。
       if (isSingleStar && (src[i - 1] === '*' || src[i + 1] === '*')) {
+        let runEnd = i;
+        while (runEnd < line.end && src[runEnd] === '*' && !isMasked(masks, runEnd)) {
+          runEnd += 1;
+        }
+        if (
+          open !== null &&
+          (src[i - 1] !== '*' || isMasked(masks, i - 1)) &&
+          runEnd - i >= 3 &&
+          (runEnd - i) % 2 === 1
+        ) {
+          open = null;
+          i = runEnd;
+          continue;
+        }
         i += 1;
         continue;
       }
@@ -270,44 +388,9 @@ function scanPairedMarker(
       marker.length > 1 ? '' : marker.replace(/./g, '\\$&');
     return { kind, start: open, end: src.length, marker, close: '', replacement };
   }
-  // `~~删除~` 这类尾部只剩单个 ~ 的切片：再补 `~~` 会形成 `~~~` 被原样显示，
-  // 改为丢弃开闭标记与尾部残留 ~，只保留中间文本。
-  if (kind === 'strike') {
-    const tailRun = /~+$/.exec(src.slice(open))?.[0].length ?? 0;
-    if (tailRun > 0 && src.length - tailRun > open + marker.length) {
-      return {
-        kind,
-        start: open,
-        end: src.length,
-        marker,
-        close: '',
-        replacement: src.slice(open + marker.length, src.length - tailRun),
-      };
-    }
-  }
   // 粗体内还有落单的 * 时，直接补 ** 会让它在下一轮被当成新的 italic opener，
-  // 造成 *** 越补越多。把最后一个落单 * 转义为字面量，保证补全幂等。
-  if (kind === 'bold') {
-    const singles: number[] = [];
-    for (let j = open + marker.length; j < src.length; j += 1) {
-      if (src[j] !== '*' || isMasked(masks, j)) continue;
-      if (src[j - 1] === '*' || src[j + 1] === '*') continue;
-      singles.push(j);
-    }
-    if (singles.length % 2 === 1) {
-      const at = singles[singles.length - 1];
-      const content = src.slice(open + marker.length);
-      const rel = at - (open + marker.length);
-      return {
-        kind,
-        start: open,
-        end: src.length,
-        marker,
-        close: '',
-        replacement: `${marker}${content.slice(0, rel)}\\${content.slice(rel)}${marker}`,
-      };
-    }
-  }
+  // 造成 *** 越补越多。这类同字符嵌套统一在 `resolveNestedMarkerCollisions`
+  // 中转义内层标记，避免在补全阶段生成不可再次解析的 *** 尾串。
   return { kind, start: open, end: src.length, marker, close: marker };
 }
 
@@ -429,13 +512,50 @@ function scanCustomTags(src: string, masks: ScanMasks, customTags: readonly stri
   return ranges;
 }
 
-/** 丢弃被更大区间完全包含的区间，避免重复插入 / 替换。 */
-function dropNested(ranges: IncompleteRange[]): IncompleteRange[] {
+/** 同类标记嵌套且闭合串首字符相同时，仅转义内层开标记，避免吞噬更内层片段或生成 `***` 尾串。 */
+function resolveNestedMarkerCollisions(ranges: IncompleteRange[]): IncompleteRange[] {
+  return ranges.map((range) => {
+    if (range.replacement !== undefined || !range.close) return range;
+    const outer = ranges.find(
+      (candidate) =>
+        candidate !== range &&
+        candidate.replacement === undefined &&
+        candidate.end === range.end &&
+        candidate.start < range.start &&
+        candidate.marker[0] === range.marker[0] &&
+        candidate.close[0] === range.close[0]
+    );
+    if (!outer) return range;
+    return {
+      ...range,
+      end: range.start + range.marker.length,
+      close: '',
+      replacement: range.marker.replace(/./g, '\\$&'),
+    };
+  });
+}
+
+/** 去重整合同类区间；保留真正嵌套的区间，供补全时按 LIFO 闭合。 */
+function dedupeRanges(ranges: IncompleteRange[]): IncompleteRange[] {
   const sorted = [...ranges].sort((a, b) => a.start - b.start || b.end - a.end);
   const kept: IncompleteRange[] = [];
   for (const range of sorted) {
-    const covered = kept.some((prev) => range.start >= prev.start && range.end <= prev.end);
-    if (!covered) kept.push(range);
+    const duplicate = kept.some(
+      (prev) =>
+        prev.start === range.start &&
+        prev.end === range.end &&
+        prev.kind === range.kind &&
+        prev.marker === range.marker &&
+        prev.close === range.close &&
+        prev.replacement === range.replacement
+    );
+    if (duplicate) continue;
+    // replacement 会整体覆盖内部文本，内部闭合区间不能再单独插入。
+    const coveredByReplacement = kept.some(
+      (prev) =>
+        prev.replacement !== undefined && range.start >= prev.start && range.end <= prev.end
+    );
+    if (!coveredByReplacement) kept.push(range);
   }
   return kept;
 }
@@ -445,7 +565,7 @@ function dropNested(ranges: IncompleteRange[]): IncompleteRange[] {
  *
  * @param src 待扫描文本
  * @param opts 扫描选项（自定义标签白名单、链接策略）
- * @returns 按起点升序排列、互不嵌套的区间列表
+ * @returns 按起点升序排列的区间列表；嵌套区间在补全阶段按 LIFO 处理
  */
 export function scanIncompleteMarkdown(src: string, opts: StreamingSyntaxOptions = {}): IncompleteRange[] {
   if (!src || typeof src !== 'string') return [];
@@ -466,7 +586,7 @@ export function scanIncompleteMarkdown(src: string, opts: StreamingSyntaxOptions
   if (table) ranges.push(table);
   ranges.push(...scanCustomTags(src, masks, opts.customTags ?? []));
 
-  return dropNested(ranges);
+  return dedupeRanges(resolveNestedMarkerCollisions(ranges));
 }
 
 /**
@@ -482,14 +602,41 @@ export function completeIncompleteMarkdown(src: string, opts: StreamingSyntaxOpt
   if (opts.hasNextChunk === false || !src || typeof src !== 'string') return src;
   const ranges = scanIncompleteMarkdown(src, opts);
   if (!ranges.length) return src;
+
+  const byEnd = new Map<number, IncompleteRange[]>();
+  for (const range of ranges) {
+    const group = byEnd.get(range.end);
+    if (group) group.push(range);
+    else byEnd.set(range.end, [range]);
+  }
+
+  const endOffsets = [...byEnd.keys()].sort((a, b) => b - a);
   let out = src;
-  for (let i = ranges.length - 1; i >= 0; i -= 1) {
-    const range = ranges[i];
-    if (range.replacement !== undefined) {
-      out = out.slice(0, range.start) + range.replacement + out.slice(range.end);
-    } else {
-      out = out.slice(0, range.end) + range.close + out.slice(range.end);
+  for (const end of endOffsets) {
+    const group = byEnd.get(end)!;
+    // 同终点内按 start 降序：最内层先落位，外层按开标签倒序（LIFO）闭合。
+    group.sort((a, b) => b.start - a.start);
+
+    let prefix = out.slice(0, end);
+    const suffix = out.slice(end);
+    let tail = '';
+
+    for (const range of group) {
+      if (range.replacement !== undefined) {
+        prefix = prefix.slice(0, range.start) + range.replacement;
+        continue;
+      }
+      if (range.kind === 'strike' && range.close === '~~') {
+        const combined = prefix + tail;
+        if (combined.endsWith('~') && !combined.endsWith('~~')) {
+          tail += '~';
+          continue;
+        }
+      }
+      tail += range.close;
     }
+
+    out = prefix + tail + suffix;
   }
   return out;
 }

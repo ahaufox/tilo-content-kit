@@ -56,6 +56,18 @@ describe('批次 1 — 渲染层接口', () => {
     expect(screen.getByTestId('bold-skeleton')).toHaveTextContent('加粗');
   });
 
+  it('合法跨行引用块在 complete 与 placeholder 模式均正确渲染', () => {
+    const { container: completeBox } = render(<StreamingMarkdown content={'> **a\n> b**'} />);
+    expect(completeBox.querySelector('blockquote strong')).toHaveTextContent('a b');
+    expect(completeBox.textContent).not.toContain('**');
+
+    const { container } = render(
+      <MarkdownContent content={'> **a\n> b**'} incompleteMarkdown="placeholder" />
+    );
+    expect(container.querySelector('[data-tk-incomplete]')).toBeNull();
+    expect(container.querySelector('strong')).toHaveTextContent('a b');
+  });
+
   it('paragraphTag / openLinksInNewTab 改写渲染结构', () => {
     const { container } = render(
       <MarkdownContent content={'段落\n\n[条款](https://example.com)'} paragraphTag="div" openLinksInNewTab={false} />

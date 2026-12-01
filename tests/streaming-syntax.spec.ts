@@ -131,12 +131,73 @@ describe('阻断回归 — 流式边界', () => {
     const cases = [
       '- **a\n- **b**',
       '# **a\n# **b**',
-      '> **a\n> **b**',
+      '> **a\n>\n> **b**',
       '| **a |\n| **b** |',
     ];
     for (const src of cases) {
       expect(completeIncompleteMarkdown(src), src).toBe(src);
     }
+  });
+
+  it('同一引用块内允许跨行配对，合法引用内容不被改写', () => {
+    const cases = ['> **a\n> b**', '> *a\n> b*', '> ~~a\n> b~~'];
+    for (const src of cases) {
+      expect(completeIncompleteMarkdown(src), src).toBe(src);
+      expect(scanIncompleteMarkdown(src), src).toEqual([]);
+    }
+    const unclosed = completeIncompleteMarkdown('> **a\n> b');
+    expect(unclosed).toBe('> **a\n> b**');
+    expect(completeIncompleteMarkdown(unclosed)).toBe(unclosed);
+
+    const quoteBoundaries = [
+      '> **a\n>> **b**',
+      '>> **a\n> **b**',
+      '> **a\n> # **b**',
+      '> **a\n> - **b**',
+      '***',
+      '> ***',
+    ];
+    for (const src of quoteBoundaries) {
+      expect(completeIncompleteMarkdown(src), src).toBe(src);
+    }
+  });
+
+  it('列表续行按正文补全，嵌套子列表不跨项配对，独立缩进代码跳过', () => {
+    expect(completeIncompleteMarkdown('- **a\n    b')).toBe('- **a\n    b**');
+    const complete = '- **a\n    b**';
+    expect(completeIncompleteMarkdown(complete)).toBe(complete);
+    const nested = '- **a\n    - **b**';
+    expect(completeIncompleteMarkdown(nested)).toBe(nested);
+
+    const indentedAfterFence = '```\ncode\n```\n    | A | B |\n    |---';
+    expect(completeIncompleteMarkdown(indentedAfterFence)).toBe(indentedAfterFence);
+    const indentedInList = '- item\n\n      | A | B |\n      |---';
+    expect(completeIncompleteMarkdown(indentedInList)).toBe(indentedInList);
+  });
+
+  it('嵌套未闭合标记按 LIFO 闭合且补全幂等', () => {
+    const cases = [
+      '~~a *b',
+      '*a **b',
+      '**a `b',
+      '**a _b',
+      '**a ~~b',
+      '**a *b*',
+      '**a *b _c',
+      '*a **b ~~c',
+      '~~删除~',
+      '~~a **b~',
+      '*a ****',
+    ];
+    for (const src of cases) {
+      const once = completeIncompleteMarkdown(src);
+      expect(completeIncompleteMarkdown(once), `${src} → ${once}`).toBe(once);
+      expect(scanIncompleteMarkdown(once), `${src} → ${once}`).toEqual([]);
+    }
+    const nestedLink = completeIncompleteMarkdown('**a *b [链接](https://exa');
+    expect(nestedLink).not.toContain('https://exa');
+    expect(completeIncompleteMarkdown(nestedLink)).toBe(nestedLink);
+    expect(scanIncompleteMarkdown(nestedLink)).toEqual([]);
   });
 
   it('完整分隔行不重建，残缺分隔行保留已有对齐', () => {

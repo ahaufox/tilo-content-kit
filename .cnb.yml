@@ -47,6 +47,11 @@
   pull_request:
     - name: content-kit-ci-gate
       <<: *content-kit-ci
+      ifModify:
+        - "**"
+        - "!*.md"
+        - "!**/*.md"
+        - "!docs/**"
       lock:
         key: "content-kit-pr-${CNB_PULL_REQUEST_IID}"
         cancel-in-progress: true
@@ -70,14 +75,6 @@
             export SYNC_TOKEN="${GITHUB_TOKEN:?GITHUB_TOKEN 未注入：检查密钥仓 github.yml 的可见性与令牌权限}"
             export SYNC_BRANCH="$CNB_BRANCH"
             bash scripts/ci/sync-mirror.sh
-
-main:
-  push:
-    - name: content-kit-ci-gate
-      <<: *content-kit-ci
-      lock:
-        key: content-kit-main-ci
-        cancel-in-progress: true
 
 $:
   tag_push:

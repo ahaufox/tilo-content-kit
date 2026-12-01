@@ -189,7 +189,24 @@ LangGraph 官方提供的流式处理参考（流式事件分发、消费者管�
 - 增强相关的类型定义，确保从解析层到业务层的数据类型安全。
 - 在发生解析错误时，日志应当记录原始的异常返回文本，以备后续分析和优化 Prompt。
 
-## 10. 相关技能 (Related Skills)
+## 10. 超时预算 (Timeout Budget)
+
+流式链路上的心跳、读超时、空闲超时、队列等待**一律不得写裸字面量**，必须取自统一注册表：
+
+```python
+from configs.domains.timeouts import TIMEOUTS
+
+heartbeat = TIMEOUTS.stream.heartbeat
+read_timeout = TIMEOUTS.stream.engine_read
+```
+
+- 唯一事实来源：[超时配置统一规范（Timeouts SSOT）](../../docs/03-技术/08-规范与契约/超时配置统一规范-Timeouts-SSOT.md)
+- 需求变更（心跳间隔、空闲判定、总预算）只改 `configs/domains/timeouts_defaults.py`，并同步 Schema 与种子 JSON。
+- 新增裸 `timeout=<数字>` 会被 `python3 scripts/audit/audit_timeout_literals.py` 拦截；
+  确需保留时在该行追加 `# timeout-literal-ok: <原因>`。
+- 分层不变量：`stream.heartbeat <= stream.engine_read / 2`、`stream.sse_heartbeat < 60`。
+
+## 11. 相关技能 (Related Skills)
 
 执行本规则前，应加载以下技能：
 - **`tdd`**：解析函数通过属性测试覆盖各种畸形输入（Python 单引号、Markdown 代码块包裹、截断 JSON 等）。

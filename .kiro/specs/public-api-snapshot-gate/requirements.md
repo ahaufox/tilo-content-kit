@@ -12,7 +12,7 @@ As a consumer, I want a human-readable statement of what each entry point expose
 
 **Acceptance criteria**
 
-- The report SHALL produce one snapshot per SDK entry: `content`, `convert`, `legal`, `theme`, `markdown`, `tiptap`, `collab`, and `compat-editor`.
+- The report SHALL derive one snapshot per code subpath in `package.json` `exports`; the current entries include `content`, `convert`, `legal`, `theme`, `markdown`, `mermaid`, `tiptap`, `collab`, and the deprecated `/editor` alias represented by `compat-editor`.
 - Each snapshot SHALL contain the runtime export names of that entry, sorted, and the normalized type declarations for the entry and its local shared chunks.
 - Each snapshot SHALL carry a short content digest so that two snapshots can be compared at a glance.
 - The rendered snapshot SHALL state that it is generated, how to refresh it, and how to verify it.
@@ -24,6 +24,10 @@ As a maintainer, I want any unintended change to the public surface to fail a co
 **Acceptance criteria**
 
 - WHEN `pnpm api:check` runs and the generated report matches the snapshot on disk, the command SHALL report consistency and exit 0.
+- WHEN `package.json` adds a valid code export, the build configuration and API report SHALL derive the entry from that export without a separately maintained entry map.
+- WHEN an export target does not follow the supported `types` / `import` / `require` dist-entry contract, build configuration and API reporting SHALL fail with the export path and condition identified.
+- WHEN an expected API snapshot is missing or a snapshot has no corresponding code export, `pnpm api:check` SHALL fail without writing files.
+- `pnpm api:update` SHALL refresh snapshots for current code exports and SHALL report stale snapshots without deleting them automatically.
 - WHEN the generated report differs from the snapshot, the command SHALL exit non-zero and SHALL print a line-level diff of the first differing lines, naming the affected entry.
 - WHEN a signature changed while the export name did not, the command SHALL treat it as drift, because the type declarations are part of the compared text.
 - WHEN `dist/` does not exist, the command SHALL exit non-zero and instruct the maintainer to build first, rather than reporting consistency.

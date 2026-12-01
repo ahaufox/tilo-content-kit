@@ -126,11 +126,11 @@ The demo is a Vite + React app under `demo/`, declared as a workspace package (`
 ## Repository layout
 
 ```
-src/          eight entry points + src/internal (shared, not exported)
-api/          eight machine-checked API snapshots, incl. compat-editor.api.md
+src/          package exports-driven entry points + src/internal (shared, not exported)
+api/          machine-checked API snapshots, incl. compat-editor.api.md
               for the deprecated /editor alias
-scripts/      build and API-report tooling (api-report.mjs)
-tests/        25 vitest suites, incl. table-layout parity fixture
+scripts/      build and API-report tooling (api-report.mjs, api-entry-contract.mjs)
+tests/        vitest suites, incl. table-layout parity and API-entry contract fixtures
 demo/         Vite + React interactive documentation site
 .kiro/        Kiro steering documents and one agent hook
 ```
@@ -139,7 +139,7 @@ demo/         Vite + React interactive documentation site
 
 Three gates run on every change:
 
-1. **Public API snapshots.** Each of the eight entries has a snapshot generated from its emitted declarations, with content hashes stripped so rebuilds don't create false drift. `pnpm api:check` compares the build against the snapshot and fails on any difference — including a changed signature under an unchanged name. A missing snapshot is written on first run to bootstrap a new entry; an existing one is never overwritten by `api:check`. Intentional changes require `pnpm api:update`, then a review of `git diff api/`.
+1. **Public API snapshots.** Each code entry in `package.json` `exports` has a snapshot generated from its emitted declarations, with content hashes stripped so rebuilds don't create false drift. `tsup.config.ts` and `pnpm api:check` use the same resolver, so an added public entry automatically becomes a build entry. `pnpm api:check` fails on API drift and on missing or stale snapshots, without writing files. Intentional changes require `pnpm api:update`, then a review of `git diff api/`; stale snapshots are reported for explicit removal after reviewing an entry removal.
 2. **Table-layout parity.** The column-width allocator is pinned by a golden fixture (`tests/fixtures/table-layout.parity.json`) shared with the export path, so the on-screen table and the exported document allocate columns the same way.
 3. **Test suites.** 25 vitest suites cover rendering, conversion, sanitization, legal normalization, table behavior, theme tokens and collaboration adapters. Tests never touch the network; external services are mocked.
 

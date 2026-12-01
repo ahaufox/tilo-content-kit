@@ -43,7 +43,9 @@ renderReport: title + sha256 digest + runtime export names + declarations
 
 **Content hashes are stripped.** `tsup` names shared chunks with a content hash. Without stripping, a rebuild could rename chunks and fail the gate for no reason. The normalizer removes `-XXXXXXXX.js` / `-XXXXXXXX.d.ts` hash segments before comparison.
 
-**Entry set is an explicit map in the script.** The script holds `ENTRIES`, mapping entry name to its `dist` declaration file, including `compat-editor` for the deprecated `/editor` alias. This is a deliberate trade-off: an explicit map keeps the alias visible and prevents a stray directory from silently becoming public, but it must be kept in sync with `package.json` `exports` by the conventions rule — the gate does not discover new entries automatically.
+**`package.json` `exports` is the entry-point SSOT.** `scripts/api-entry-contract.mjs` derives each code entry from its `types`, `import`, and `require` targets under `dist/`; the targets must resolve to one matching entry stem. CSS and `package.json` asset exports are explicitly excluded. Both `tsup.config.ts` and `scripts/api-report.mjs` consume the same resolver, so a new valid code export becomes a build entry and an expected API snapshot without a second hand-maintained entry list. The deprecated `/editor` export remains an explicit source-path exception mapping its `compat-editor` output to `src/compat/editor.ts`.
+
+**Snapshot coverage is checked in both directions.** `api:check` compares expected snapshot names with the existing `api/*.api.md` files and fails without writing when a snapshot is missing or stale. `api:update` writes snapshots for current exports but does not silently delete stale files; it reports them so maintainers can review the public API removal and remove the obsolete snapshot explicitly.
 
 **Runtime export names are read from the built module.** The script imports `dist/<entry>.js` and lists its keys. That list is for human orientation; the authoritative part of the snapshot is the declarations.
 
@@ -58,6 +60,8 @@ renderReport: title + sha256 digest + runtime export names + declarations
 - **Rebuild noise.** Hash stripping plus line-ending normalization keep a no-op rebuild byte-identical.
 - **Build not run.** Missing `dist/` exits non-zero with an instruction to build; silence is never success.
 - **Empty entry.** Reported as "（无）" in the snapshot. Not treated as a failure — the absence of exports is visible in review, and an emptied entry would surface as a text change against the previous snapshot.
+- **Export contract drift.** Unsupported conditional targets, mismatched ESM/CJS/type stems, or duplicate output stems fail entry resolution before bundling or report generation.
+- **Removed or added exports.** A missing or stale snapshot fails `api:check`; update never deletes stale snapshots automatically.
 
 ## Failure semantics
 

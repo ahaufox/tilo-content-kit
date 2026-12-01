@@ -153,7 +153,7 @@ pnpm typecheck
 
 - 本地预览：`pnpm dev`
 - 目录约定：`docs/` 只放说明文档；文档 / Demo 站源码在 `demo/`（Pages 产物 `demo/dist`）。
-- 公共 API 面由 `api/*.api.md` 快照固守，`pnpm api:check` 校验导出是否漂移；有意变更先 `pnpm api:update`。
+- 公共 API 入口以 `package.json` 的 `exports` 为准；构建和 `api/*.api.md` 快照覆盖共用入口解析，`pnpm api:check` 同时校验 API 漂移、缺失/过期快照。新增入口自动进入构建和快照门禁；有意变更先 `pnpm api:update` 并复核 `git diff api/`。
 - 想认领任务？关注仓库 issue（标记 `good first issue` 的更适合起步），或来讨论设计。
 - 提交前请阅读 `CONTRIBUTING.md` 与行为准则，保持 PR 小而聚焦。
 

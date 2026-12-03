@@ -18,3 +18,4 @@ dist/
 !.kiro/steering/tech-stack.md
 
 
+*.pyc

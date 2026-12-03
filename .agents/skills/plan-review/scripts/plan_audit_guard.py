@@ -212,6 +212,15 @@ def check_line_threshold(rel_path: str, line_count: int) -> Dict[str, Any]:
             "diff": 0
         }
 
+    # 纯运行配置快照/种子资产集中维护同域配置，按数据资产处理，不按业务源码行数限制。
+    if file_name in ("runtime_config.json", "system_configs.json"):
+        return {
+            "category": "纯配置资产 (豁免行数)",
+            "limit": 999999,
+            "status": "PASS",
+            "diff": 0
+        }
+
     category = "通用源文件"
     limit = 750
 

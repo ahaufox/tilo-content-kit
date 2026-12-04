@@ -1,6 +1,6 @@
 ---
 name: "a-plan"
-description: "实施方案规划工作流。基于代码现状穿透核查，生成单一精简的 plan.md 并执行静态防腐自检。适用场景：新功能设计、技术方案制定、从 spec 到 plan。关键词：方案规划/实施计划/plan/architecture plan。"
+description: "实施方案规划工作流。基于代码现状穿透核查，生成单一精简的 plan.md 并执行前置静态审计。适用场景：新功能设计、技术方案制定、从 spec 到 plan。关键词：方案规划/实施计划/plan/architecture plan。"
 argument-hint: "目标专案目录/编号或规划指导"
 compatibility: "需要 .specify/ 目录与 plan_audit_guard.py"
 user-invocable: true
@@ -37,20 +37,20 @@ $ARGUMENTS
      2. **既有构件复用对账**：全仓检索已有 Repository / Service / Hook / 公共 Schema，优先复用成熟封装，不重复造轮子；
      3. **调用拓扑与符号可达性**：全库 grep 目标符号调用点，区分活跃链路 / 休眠适配 / 过渡残留，清点多处同名变体或散落桩类的构造语义差异；
      4. **真实鉴权守卫、上下文与缓存链路**：核验端点真实守卫（如 `require_case_access`）与状态码（403 vs 404）、Zero-DB / 显式 `user_id` 传参、Redis 缓存键写路径是否有明确 delete/invalidate（禁止虚指“已有机制自动失效”）；
-     5. **工程配置与行数门禁水位**：核查拟改文件物理行数（Page ≤ 250 / UI 面板 ≤ 500 / Hook ≤ 550 / 后端与前端通用模块 ≤ 750）及 `mypy.ini` / `ruff.toml` 配置，超限或濒临阈值（≥90%）必须明确拆离/拆子组件策略；
+     5. **工程配置与文件职责水位**：核查 `mypy.ini` / `ruff.toml` 配置；拟改文件若职责已明显混杂（多域逻辑挤在同一文件、分支原地堆叠），说明抽离或拆分子组件的方向，不按物理行数阈值判定；
      6. **存量测试基线与夹具现实**：核查关联存量测试与 fixtures 构造（防止缺字段致新分支静默零覆盖），记录必跑冒烟回归。
    - 若存在重大未决设计方案或用户偏好冲突，先集中追问确认（一次一问或简洁选项表，附推荐项）再落笔。
 
 3. **写入单一 `plan.md`**：
-   - 套用 `.specify/templates/plan-template.md` 写入 `<专案目录>/plan.md`（目标 ≤ 150 行），所有源码路径必须使用真实多仓路径（`tilo-backend-app/backend/{routers,services,repositories,models,schemas,tests}/`、`tilo-core-engine/{agents,workflows,contracts,tests}/`、`frontend-v2/src/{app,components,lib,hooks,types}/`、`admin-frontend/`、`prod-dev-ops/`），禁用占位路径。
-   - 包含四节：`1. 方案概要`、`2. 代码现状核查`（含拟改文件与行数表 + 命中事实）、`3. 实施设计`（涉表结构/DTO/API 契约直接在本节列表说明，不另开文件）、`4. 验证与风险`（精确可执行的测试命令、增量 lint/typecheck、环境日志检查路径：`tilo-backend-app/backend/logs/{env}_{port}/error.log`、`tilo-core-engine/logs/...`、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio`、前端 Console 及后台 Task 日志）。
+   - 套用 `.specify/templates/plan-template.md` 写入 `<专案目录>/plan.md`（目标 ≤ 150 行；第 2 节填拟改源码文件清单，不列物理行数与阈值），所有源码路径必须使用真实多仓路径（`tilo-backend-app/backend/{routers,services,repositories,models,schemas,tests}/`、`tilo-core-engine/{agents,workflows,contracts,tests}/`、`frontend-v2/src/{app,components,lib,hooks,types}/`、`admin-frontend/`、`prod-dev-ops/`），禁用占位路径。
+   - 包含四节：`1. 方案概要`、`2. 代码现状核查`（含拟改文件清单 + 命中事实）、`3. 实施设计`（涉表结构/DTO/API 契约直接在本节列表说明，不另开文件）、`4. 验证与风险`（精确可执行的测试命令、增量 lint/typecheck、环境日志检查路径：`tilo-backend-app/backend/logs/{env}_{port}/error.log`、`tilo-core-engine/logs/...`、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio`、前端 Console 及后台 Task 日志）。
    - 若 `CLAUDE.md` 存在 `<!-- SPECKIT START -->` 区块，同步更新计划指针。
 
-4. **静态防腐自检（必须执行）**：
+4. **前置静态审计（必须执行）**：
    ```bash
    python3 .agents/skills/plan-review/scripts/plan_audit_guard.py <专案目录或plan.md> --format=markdown
    ```
-   - 核查两项：①「引用源码文件 > 0」且无断链；② 标记为 `FAIL` 或 `DANGER ≥90%` 的文件在 `plan.md` 中已有明确的拆分或最小增量约束，不在超限文件内原地堆砌长逻辑。
+   - 核查两项：①「引用源码文件 > 0」且无断链；② 审计标注为「未定位」的引用路径逐条人工核对，确认是笔误还是文件确实缺失后再定稿。
 
 5. **完成汇报**：
    - 输出 `plan.md` 路径、方案核心要点、`plan_audit_guard.py` 审计结果摘要，并提示下一步可运行 `/plan-review` 或 `/a-tasks`。

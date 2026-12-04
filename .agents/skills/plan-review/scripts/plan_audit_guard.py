@@ -5,7 +5,7 @@ plan_audit_guard.py — 方案与实施计划前置自动化静态审计工具 (
 
 核心功能：
   1. 结构完备性探测：自动识别并验证待办三件套（spec.md, plan.md, tasks.md）；
-  2. 源码防腐门禁审计：自动提取方案中提及的源码文件，统计真实物理行数并与架构门禁比对（包含已超标 FAIL 与高危濒临超标 DANGER）；
+  2. 引用文件存在性审计：自动提取方案中提及的源码文件，校验路径是否在仓库中真实可解析（不做事先设定的体量阈值判定）；
   3. 文档内部引用死链审计：智能过滤正则表达式与协议，精准探测失效的相对路径；
   4. 复审对账感知：自动探测既有历史审查报告（plan-review.md），提取初审结论与待整改项；
   5. 多格式输出：支持终端高亮、Markdown 报告嵌入片段与 JSON 结构化数据输出。
@@ -23,16 +23,6 @@ import argparse
 from pathlib import Path
 from urllib.parse import unquote
 from typing import Dict, List, Any, Tuple
-
-
-# 项目全局行数门禁标准（定义于 global-standards.md 与全栈防腐分析）
-LINE_THRESHOLDS: Dict[str, Dict[str, Any]] = {
-    "page": {"limit": 250, "pattern": re.compile(r"page\.(tsx|jsx|js|ts)$")},
-    "component": {"limit": 500, "pattern": re.compile(r"(Panel|Drawer|Dialog|Pane|Modal|Workbench|Card|View)\.(tsx|jsx)$")},
-    "hook": {"limit": 550, "pattern": re.compile(r"use[A-Z0-9].*\.(ts|tsx|js|jsx)$")},
-    "backend_module": {"limit": 750, "pattern": re.compile(r"\.py$")},
-    "general_frontend": {"limit": 750, "pattern": re.compile(r"\.(tsx|jsx|ts|js)$")},
-}
 
 
 def find_repo_root(start_path: Path) -> Path:
@@ -85,17 +75,6 @@ def _draft_version_key(path: Path) -> Tuple[int, int]:
     if not match:
         return (-1, -1)
     return (int(match.group(1)), int(match.group(2) or 0))
-
-
-def count_file_lines(file_path: Path) -> int:
-    """统计物理文件的行数"""
-    if not file_path.is_file():
-        return 0
-    try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            return sum(1 for _ in f)
-    except Exception:
-        return 0
 
 
 def _candidate_bases(repo_root: Path) -> List[Path]:
@@ -189,79 +168,6 @@ def extract_referenced_code_paths(content: str, repo_root: Path) -> List[Tuple[s
     return results
 
 
-def check_line_threshold(rel_path: str, line_count: int) -> Dict[str, Any]:
-    """根据文件类型与行数判定防腐风险等级"""
-    file_name = Path(rel_path).name
-
-    # 规范豁免（根据 global-standards.md §7）：
-    # 1. 测试用例与夹具不设行数上限
-    # 2. 纯契约/数据/资产（types/, schemas/, contracts/）豁免物理行数硬上限，保证 SSOT 集中检索
-    if "/__tests__/" in rel_path or "/tests/" in rel_path or file_name.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx", ".test.js", ".test.jsx", ".test.py")):
-        return {
-            "category": "测试用例 (豁免行数)",
-            "limit": 999999,
-            "status": "PASS",
-            "diff": 0
-        }
-
-    if "/types/" in rel_path or "/schemas/" in rel_path or "/contracts/" in rel_path or rel_path.endswith((".d.ts", "enums.py")):
-        return {
-            "category": "契约与类型定义 (豁免行数)",
-            "limit": 999999,
-            "status": "PASS",
-            "diff": 0
-        }
-
-    # 纯运行配置快照/种子资产集中维护同域配置，按数据资产处理，不按业务源码行数限制。
-    if file_name in ("runtime_config.json", "system_configs.json"):
-        return {
-            "category": "纯配置资产 (豁免行数)",
-            "limit": 999999,
-            "status": "PASS",
-            "diff": 0
-        }
-
-    category = "通用源文件"
-    limit = 750
-
-    if LINE_THRESHOLDS["page"]["pattern"].search(file_name):
-        category = "页面组件 (Page)"
-        limit = LINE_THRESHOLDS["page"]["limit"]
-    elif LINE_THRESHOLDS["component"]["pattern"].search(file_name):
-        category = "业务面板/抽屉 (Panel/Modal)"
-        limit = LINE_THRESHOLDS["component"]["limit"]
-    elif LINE_THRESHOLDS["hook"]["pattern"].search(file_name):
-        category = "自定义 Hook"
-        limit = LINE_THRESHOLDS["hook"]["limit"]
-    elif LINE_THRESHOLDS["backend_module"]["pattern"].search(file_name):
-        category = "后端模块 (Python)"
-        limit = LINE_THRESHOLDS["backend_module"]["limit"]
-    elif LINE_THRESHOLDS["general_frontend"]["pattern"].search(file_name):
-        category = "前端通用组件"
-        limit = LINE_THRESHOLDS["general_frontend"]["limit"]
-
-    # 判定分级：
-    # FAIL: 已经达到或超过上限 (>= limit)
-    # DANGER: 处于高危水位 (>= 90% limit)，严禁原地追加代码
-    # WARN: 处于关注水位 (>= 80% limit)
-    # PASS: 安全
-    if line_count >= limit:
-        status = "FAIL"
-    elif line_count >= int(limit * 0.90):
-        status = "DANGER"
-    elif line_count >= int(limit * 0.80):
-        status = "WARN"
-    else:
-        status = "PASS"
-
-    return {
-        "category": category,
-        "limit": limit,
-        "status": status,
-        "diff": line_count - limit
-    }
-
-
 def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
     """主审计执行器"""
     is_dir = target_path.is_dir()
@@ -273,13 +179,10 @@ def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
         "mode": "feature_directory" if is_dir else "single_file",
         "structure_check": {},
         "referenced_files": [],
-        "line_violations": [],
         "broken_links": [],
         "prior_review": None,
         "summary": {
             "blockers_count": 0,
-            "danger_count": 0,
-            "warnings_count": 0,
             "total_files_audited": 0,
             "unresolved_count": 0
         }
@@ -367,33 +270,16 @@ def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
             except Exception:
                 pass
 
-    # 3. 审计被引用的源码文件行数门禁
+    # 3. 审计被引用的源码文件是否真实存在（不判定体量阈值）
     ref_files = extract_referenced_code_paths(all_content, repo_root)
     report["summary"]["total_files_audited"] = len(ref_files)
 
     for rel_path, abs_path in ref_files:
-        exists = abs_path.is_file()
-        line_count = count_file_lines(abs_path) if exists else 0
-        threshold_info = check_line_threshold(rel_path, line_count)
-
         item = {
             "path": rel_path,
-            "exists": exists,
-            "line_count": line_count,
-            "category": threshold_info["category"],
-            "limit": threshold_info["limit"],
-            "status": threshold_info["status"]
+            "exists": abs_path.is_file(),
         }
         report["referenced_files"].append(item)
-
-        if exists and threshold_info["status"] == "FAIL":
-            report["line_violations"].append(item)
-            report["summary"]["blockers_count"] += 1
-        elif exists and threshold_info["status"] == "DANGER":
-            report["line_violations"].append(item)
-            report["summary"]["danger_count"] += 1
-        elif exists and threshold_info["status"] == "WARN":
-            report["summary"]["warnings_count"] += 1
 
     # 未能在仓库中定位的引用路径单独计数，避免被计入「已审计」口径而静默漏审
     report["summary"]["unresolved_count"] = sum(
@@ -406,7 +292,7 @@ def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
 def format_markdown_report(data: Dict[str, Any]) -> str:
     """将审计结果格式化为嵌入审查报告的精简 Markdown 片段。
 
-    输出以异常驱动：全绿时仅输出一行汇总；仅缺失/超标/断链等异常存在时展开对应明细，
+    输出以异常驱动：全绿时仅输出一行汇总；仅缺失/未定位/断链等异常存在时展开对应明细，
     齐全项不再逐行铺陈，控制嵌入审查报告与对话的体积。
     """
     s = data["summary"]
@@ -418,7 +304,7 @@ def format_markdown_report(data: Dict[str, Any]) -> str:
         else ""
     )
     lines.append(
-        f"### 前置审计 (Plan Audit Guard): 阻断 {s['blockers_count']} / 高危 {s['danger_count']} / 警告 {s['warnings_count']} / 引用源码 {s['total_files_audited']} 个{resolved_suffix}"
+        f"### 前置审计 (Plan Audit Guard): 阻断 {s['blockers_count']} / 引用源码 {s['total_files_audited']} 个{resolved_suffix}"
     )
 
     if unresolved:
@@ -440,15 +326,6 @@ def format_markdown_report(data: Dict[str, Any]) -> str:
             lines.append(f"- 文档完备性: 缺失 `{', '.join(missing)}`")
         else:
             lines.append(f"- 文档完备性 {len(data['structure_check'])}/{len(data['structure_check'])}")
-
-    if data["line_violations"]:
-        lines.append("")
-        lines.append("#### 超标/高危文件（必须提前拆分，严禁原地追加）")
-        for v in data["line_violations"]:
-            status_tag = "🔴 FAIL" if v["status"] == "FAIL" else "🟠 DANGER"
-            lines.append(
-                f"- {status_tag} `{v['path']}` — {v['category']} {v['line_count']} 行 (上限 {v['limit']} 行)"
-            )
 
     if data["broken_links"]:
         lines.append("")
@@ -485,7 +362,7 @@ def main():
         print(" 🔍 方案设计前置静态审计结果 (Plan Audit Guard)")
         print("=" * 68)
         print(f"目标: {report['target_path']}")
-        print(f"阻断项: {report['summary']['blockers_count']} | 高危越界: {report['summary']['danger_count']} | 警告项: {report['summary']['warnings_count']}")
+        print(f"阻断项: {report['summary']['blockers_count']} | 引用源码: {report['summary']['total_files_audited']} 个")
         if report.get("prior_review"):
             print(f"历史审查: 发现既有审查报告 -> {report['prior_review']['path']}")
         print("-" * 68)
@@ -499,13 +376,6 @@ def main():
             else:
                 total = len(report["structure_check"])
                 print(f"【文档完备性】{total}/{total} 全备")
-            print("-" * 68)
-
-        if report["line_violations"]:
-            print("【🔴 防腐门禁高危/超标文件】(计划修改前必须规划拆分解耦！)")
-            for v in report["line_violations"]:
-                status_label = "FAIL" if v["status"] == "FAIL" else "DANGER (≥90%)"
-                print(f"  ⚠️  [{status_label}] {v['path']} -> 当前 {v['line_count']} 行 (上限 {v['limit']} 行, 类别: {v['category']})")
             print("-" * 68)
 
         if report["broken_links"]:

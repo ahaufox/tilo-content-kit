@@ -53,5 +53,17 @@ $ARGUMENTS
      - 不适用的章节直接删除，不保留空模板或 `N/A` 占位。
    - 若 `.specify/extensions.yml` 存在且启用了 `after_specify` 钩子，按需提示下一步命令。
 
-5. **完成汇报**：
+5. **TAPD 需求锚定（存在 story 时执行）**：
+   - 触发条件：用户提供 19 位需求 ID、专案已有 `TAPD: <id>` 标注，或 `.specify/feature.json` 同目录存在锚点；无 story 时不创建，汇报中标注“未关联 TAPD”。
+   - 在 `spec.md` 顶部元信息区写 `- **TAPD**: <19位story_id>`，与专案编号、日期并列。
+   - 生成/更新后回写评论（写门禁：先 `--dry-run`，再 `--confirm --reason`）：
+     ```bash
+     python3 .agents/skills/tapd-ops/scripts/workitem_ops.py comment add \
+       --entry-type stories --entry-id <19位story_id> --author <TAPD昵称> \
+       --description "【a-spec】spec.md: <专案相对路径>" \
+       --confirm --reason "回写规格文档"
+     ```
+   - 评论只写工程元数据（文档路径、范围摘要），严禁写入案件事实、当事人信息、证据原文或客户名称；令牌只走环境变量。
+
+6. **完成汇报**：
    - 输出专案目录路径、`spec.md` 路径、核心范围/假设摘要（3-5 句以内），并提示下一步可运行 `/a-plan`。

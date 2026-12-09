@@ -43,7 +43,22 @@ $ARGUMENTS
    - **环境日志排查（强制）**：检查 `tilo-backend-app/backend/logs/{env}_{port}/error.log`（或 `tilo-core-engine/logs/...`）、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio` 与前端控制台，确认无新增未捕获异常、Traceback 或 500/502 报错。
    - **逐条核验 AC**：对照 `tasks.md` 中的「二、验收清单 (AC)」逐项验证并勾选 `- [x]`；若实现相对原方案有调整，反向同步更新 `spec.md` / `plan.md`，保持文档与代码一致。
 
-5. **模式 A 专案归档**：
+5. **TAPD 执行回写（存在 story/bug 时执行）**：
+   - 每个任务完成即回写证据评论，评论写明任务 ID、变更文件、验证命令与退出码；状态流转按线上工作流，写前先 `status-map` + `transition-map`：
+     ```bash
+     # 开始编码 / 提测 / 验收通过
+     workitem_ops.py story update --id <story_id> --status "开发中" --confirm --reason "开始编码"
+     workitem_ops.py story update --id <story_id> --status "测试中" --confirm --reason "提测"
+     workitem_ops.py story update --id <story_id> --status "已实现" --confirm --reason "验收通过"
+     # 测试失败先回退，再修
+     workitem_ops.py story update --id <story_id> --status "测试不通过" --confirm --reason "验收失败: <原因>"
+     workitem_ops.py story update --id <story_id> --status "开发中" --confirm --reason "进入修复"
+     ```
+   - 任务落库（按需，非默认）：需求评论与状态已承载进度，`tasks.md` 留在仓库、不镜像为 TAPD 任务。仅当同一需求多人并行拆工，或某子项需独立排期/独立工时时，才按里程碑建少量任务（建议 3–5 条）：`task add --name "[T1.x] ..." --story-id <story_id> --owner <昵称> --dry-run` → `--confirm --reason`；一项任务只建一条并挂到对应需求，不得出现无归属任务。
+   - Bug 修复提交必须带 `--bug=<19位> --user=<昵称>`；修复与验证分离，验证人不得为修复人。
+   - 每次写入后 `get` 回读，并回显 `.tapd/audit/<workspace>/<YYYY-MM>.jsonl` 路径；`INVALID_TRANSITION` 不得绕过。
+
+6. **模式 A 专案归档**：
    - 全部任务与 AC 通过后，使用 `git mv` 将专案目录完整移动至对应仓 `已完成/` 目录保留底稿，不做物理删除（无需维护中心化总清单）：
      - 主仓专案：`git mv "docs/00-7待办/<分层>/<专案>" "docs/00-7待办/已完成/<专案>"`
      - 子仓专案：`git mv "<subrepo>/docs/00-待办/<专案>" "<subrepo>/docs/00-待办/已完成/<专案>"`
@@ -53,7 +68,7 @@ $ARGUMENTS
      ```
    - 若 `.specify/extensions/agent-context/scripts/bash/update-agent-context.sh` 存在，执行它刷新上下文指针。
 
-6. **完成汇报与 Review 门禁**：
+7. **完成汇报与 Review 门禁**：
    - 依据 `.specify/extensions.yml` 提示可选后置动作（如 `code-review`、`codegraph sync`）。
    - 向用户呈报：变更文件清单、静态检查与测试通过凭据（含用例数）、日志检查结果及归档路径。
    - **所有变更保留在本地工作区等待用户 Review，严禁未经用户明确确认私自执行 `git commit` 或 `git push`。**

@@ -76,6 +76,18 @@ RESTful 路径与统一响应以 `backend-python-standards.md` §2.1、§3.2 及
 
 - 审查标准统一见 `testing-tdd-skills-standards.md §4`（Live LLM 真实调用 + 至少 3 次稳定性）；审查时只核对凭据是否存在并如实记录，不重复展开判定细则。
 
+## 5.6 TAPD 关联审查门禁
+
+1. 审查 PR 前先运行 Commit 关联门禁；`status: error` 不得进入代码审查通过结论：
+
+```bash
+python3 .agents/skills/cnb-pr-check/scripts/pr_tapd_check.py check-git --base origin/main --head HEAD
+```
+
+2. 必须核对 `data.tapd_refs` 的工作项类型与 19 位长 ID，确认没有短 ID、没有缺 `--user` 的业务提交。
+3. `chore(submodule|deps|release)`、`Merge`、`Revert` 可豁免；豁免项必须在审查记录中列出，不能把豁免当作已关联。
+4. 需求 / 缺陷 / 任务关联与 TAPD 写回口径统一见 `infra-tapd-integration-standards.md`；TAPD 测试管理已停用，不再关联用例或测试计划。
+
 ## 6. 核心负向约束 (Hard Constraints)
 - **禁止裸露异常**: 严禁在 Python 中使用 `except:` 或 `except Exception: pass`。
 - **禁止 URI 动词**: 严禁在 API 路径中包含动作谓词。

@@ -52,5 +52,17 @@ $ARGUMENTS
    ```
    - 核查两项：①「引用源码文件 > 0」且无断链；② 审计标注为「未定位」的引用路径逐条人工核对，确认是笔误还是文件确实缺失后再定稿。
 
-5. **完成汇报**：
+5. **TAPD 依赖与方案回写（存在 story 时执行）**：
+   - 读取依赖：`workitem_ops.py story relations --id <19位story_id>`，把前后置需求与关系类型写入 `plan.md` 的依赖段；无依赖时显式写“无依赖”，不得留空让 DoR 无法判定。
+   - 依赖变更必须先预览再写入（`story relation-add/remove ... --dry-run` → `--confirm --reason --creator <昵称>`），方向与类型以 `finish_to_start` 等线上枚举为准，禁止用父子需求字段冒充依赖。
+   - 定稿后回写评论：
+     ```bash
+     python3 .agents/skills/tapd-ops/scripts/workitem_ops.py comment add \
+       --entry-type stories --entry-id <19位story_id> --author <TAPD昵称> \
+       --description "【a-plan】plan.md: <专案相对路径>" \
+       --confirm --reason "回写实施方案"
+     ```
+   - 写后回读校验；评论不得包含案件事实与当事人信息。
+
+6. **完成汇报**：
    - 输出 `plan.md` 路径、方案核心要点、`plan_audit_guard.py` 审计结果摘要，并提示下一步可运行 `/plan-review` 或 `/a-tasks`。

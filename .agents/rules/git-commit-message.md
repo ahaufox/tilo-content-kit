@@ -39,6 +39,20 @@ trigger: always_on
 - 推送后用 `git status` / `git log` 确认双远端均已同步。
 - 若推送中途某个远端失败（pushurl 逐个尝试，不会自动回滚），必须修复后重推。
 
-## 4. 相关技能 (Related Skills)
+## 4. TAPD 关联门禁（业务提交）
+
+1. **业务提交必须关联工作项**：每条业务提交在 Commit Message 中携带 `--story=<19位story_id>`、`--bug=<19位bug_id>` 或 `--task=<19位task_id>`，并同时携带 `--user=<TAPD昵称>`；多个工作项可写多个关键字。
+2. **短 ID 禁止**：只接受 19 位长 ID；页面短编号不得进入 Commit Message。
+3. **豁免提交**：`chore(submodule): ...`、`chore(deps): ...`、`chore(release): ...`、`Merge ...`、`Revert ...`、`revert: ...` 不阻断，但必须在门禁输出中单独计数。
+4. **提交前校验**：在提交或发起 PR 前运行：
+
+```bash
+python3 .agents/skills/cnb-pr-check/scripts/pr_tapd_check.py check-git --base origin/main --head HEAD
+```
+
+`status: ok` 方可提交；短 ID、缺工作项或缺 `--user` 必须先在本地 amend/rebase 修正，不得绕过门禁。
+5. **CI 口径**：PR 阶段必须复用同一脚本检查区间 Commit；`--business-only` 只校验业务代码路径，纯文档、规则与技能提交跳过；运维类豁免规则以脚本实现为准，不在 CI 另写一套白名单。
+
+## 5. 相关技能 (Related Skills)
 
 - **`infra-git-auto-suite`**：Git 自动化套件（commit→PR 全流程）。仅在用户明确确认提交或显式调用该技能时执行。

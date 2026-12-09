@@ -190,3 +190,13 @@ description: "Bug 管理两用技能：主动挖掘 + 深度诊断 / Bug Operati
 - [ ] 一次性原型已删掉或挪到明确标记的 debug 位置
 
 **然后问：什么本来可以阻止这个 bug？** 如果涉及架构层改动，把球交给 `/codebase-design` skill（架构深化机会扫描章节）。
+
+## 模式 B 的 TAPD Bug 闭环
+
+模式 B 诊断出根因并修复时，按以下口径与 TAPD 对齐（无 TAPD Bug 时先创建，创建前 `--dry-run`）：
+
+1. **创建/定位 Bug**：`bug add --title "【BUG】<现象>" --description "<复现步骤，不含案件事实>" --owner <昵称> --severity <level> --originphase 测试 --dry-run` → `--confirm --reason`；已存在则复用 19 位 ID。
+2. **状态流转**：`新 → 处理中 → 已修复待测试 → 已修复`；重开用 `重新打开`，不写 `待验证`/独立 `已关闭`。写前先 `status-map` + `transition-map`，禁止跨边流转。
+3. **提交关联**：修复 commit 必须带 `--bug=<19位bug_id> --user=<TAPD昵称>`，短 ID 0 放行。
+4. **四眼验收**：修复人与验证人不得为同一人；评论写根因、修复 commit、验证命令与退出码，写后 `bug get --id` 回读。
+5. **数据边界**：Bug 描述、评论与附件禁止身份证号、手机号、案号、当事人姓名与证据原文；敏感内容留在本地诊断记录。

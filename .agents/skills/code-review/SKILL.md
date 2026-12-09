@@ -61,7 +61,7 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 - **S1 (安全与健壮 Security & Safety)**: 检查敏感信息硬编码、SQL 注入风险、写操作鉴权注入 (`current_user`)、资源复用及完整异常捕获。
 - **S2 (规范与契约 Standards & Contracts)**: 检查 RESTful 路径规范（严禁动词）、`UnifiedResponse` 响应封装、Alembic 数据库迁移规范及前后台 Design Token 引用规范。
 - **L (逻辑与正确性 Logic & Correctness)**: 检查业务边界条件、软删除过滤、事务回滚一致性、Python 异步并发安全及前端深层数据可选链防护 (`?.`)。
-- **M (可维护性 Maintainability)**: 检查函数职责单一性、命名规范、重复代码抽离及 PEP 257 文档字符串的完整性。
+- **M (可维护性 Maintainability)**: 检查函数职责单一性、命名规范、重复代码抽离及 PEP 257 文档字符串的完整性；薄适配层、工具注册表与门面文件（如 `adapters.py`、`*facade.py`）不设 `≤ 100 行` 物理行数上限，只看是否零重复业务逻辑与 Schema，避免为凑行数机械拆分。
 
 ## 代码定位与结构探索规范
 

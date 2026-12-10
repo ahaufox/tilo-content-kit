@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 多仓文档体系分层归属、模式 A 主子同构待办流转、取号防撞与代码变更触发文档更新规范。
+description: 多仓文档体系分层归属、本地开发文档（不进 git、以 TAPD 为准）命名与归档、代码变更触发文档更新规范。
 globs: "docs/**/*, */docs/**/*, AGENTS.md, */AGENTS.md, contracts/**/*"
 ---
 
@@ -8,7 +8,7 @@ globs: "docs/**/*, */docs/**/*, AGENTS.md, */AGENTS.md, contracts/**/*"
 
 > **Scope (Globs)**: `["docs/**/*", "*/docs/**/*", "AGENTS.md", "*/AGENTS.md", "contracts/**/*"]`
 
-本规范定义 `law_tech` 主仓与 5 个 Git Submodule 子仓（`tilo-backend-app`、`tilo-core-engine`、`frontend-v2`、`admin-frontend`、`prod-dev-ops`）在微服务架构拆分下的文档归属边界、模式 A 待办生命周期与代码变更联动要求。
+本规范定义 `law_tech` 主仓与 5 个 Git Submodule 子仓（`tilo-backend-app`、`tilo-core-engine`、`frontend-v2`、`admin-frontend`、`prod-dev-ops`）在微服务架构拆分下的文档归属边界、本地开发文档与 TAPD 的关联方式以及代码变更联动要求。
 
 ---
 
@@ -17,7 +17,7 @@ globs: "docs/**/*, */docs/**/*, AGENTS.md, */AGENTS.md, contracts/**/*"
 新建或迁移任何研发文档前，按顺序回答以下三个问题以确定物理存储路径：
 
 1. **是否仅约束单一子仓内部实现？**
-   - **是**：落入对应子仓 `<subrepo>/docs/{00-待办,adr,architecture,operations}/`，不放入主仓 `docs/`。
+   - **是**：落入对应子仓 `<subrepo>/docs/{adr,architecture,operations}/`，不放入主仓 `docs/`（专案开发文档不在此列，见 §2）。
    - **否**：进入第 2 问。
 2. **是否属于跨 ≥2 个仓库的服务接口、兼容基线、拓扑或联调协议？**
    - **是**：REST/Schema 结构以提供方子仓 `contracts/openapi-*.json` 为唯一事实来源；版本配套、演进台账、服务拓扑与跨仓 ADR 落入主仓 `docs/08-跨仓协同/`；消费方所需的只读参考副本由工具投影至 `<subrepo>/docs/contracts-ref/`。
@@ -30,20 +30,28 @@ globs: "docs/**/*, */docs/**/*, AGENTS.md, */AGENTS.md, contracts/**/*"
 
 ---
 
-## 2. 主子同构待办（模式 A）与“取号即占位”纪律
+## 2. 本地开发文档（不进 git，以 TAPD 为准）
 
-### 2.1 待办物理路由与命名隔离
+需求正文、需求完成情况与缺陷以 TAPD 为准（认领、建单边界与回写节点见 `infra-tapd-integration-standards.md §6`）。本地专案文档只承载开发细节，仅本机可见。
 
-- **跨仓协同专案（涉及 ≥2 个仓代码联动）**：立项于主仓 `docs/00-7待办/待处理/<NNN-中文主题>/`（待评审、待排期）；进入实施后整体 `git mv` 至 `docs/00-7待办/04-混合/<NNN-中文主题>/`；闭环后移入 `docs/00-7待办/已完成/<NNN-中文主题>/`。主仓禁止创建 `docs/00-待办/`。
-- **单仓自治专案（仅单一子仓内闭环）**：已启用两层结构的子仓立项于 `<subrepo>/docs/00-待办/待处理/<NNN-中文主题>/`，未启用的子仓保持在 `<subrepo>/docs/00-待办/<NNN-中文主题>/`；建项统一走 `create-new-feature.sh --repo <subrepo>`，由脚本按目标仓是否已存在 `待处理/` 自动选层。随本仓代码合并同步 `git mv` 至 `<subrepo>/docs/00-待办/已完成/<NNN-中文主题>/`；历史直挂根目录的存量专案先移入 `待处理/` 再推进。各子仓禁止创建 `docs/00-7待办/`。
-- **历史归档保护**：已完成目录下的原始方案与脚手架保留复盘底稿，不做物理删除；主仓 `docs/00-7待办/已完成/` 与 `已实现PRD/` 下的存量历史文档保持原位与原文零改动。**唯一例外**：跨仓编号碰撞时的重号整编（见 §2.2 第 4 条），此时允许对归档目录改名并同步改写文档内编号引用。
+### 2.1 定位与 git 边界
 
-### 2.2 全局三位递增编号与并发防撞
+- 本地专案目录存放 `spec.md`（TAPD 需求描述的只读快照）、`plan.md`、`tasks.md`、`plan-review.md` 等开发文档。
+- 主仓 `docs/00-7待办/` 与各子仓 `docs/00-待办/` 整体列入 `.gitignore`，不提交、不推送。需要他人知晓的信息（开始、方案要点、提测、验收、阻塞）回写 TAPD，不通过 git 共享本地文档。
+- 所有专案（包括只改单个子仓的）统一放在主仓 `docs/00-7待办/`，涉及哪些仓库写在 `plan.md`。仅在未挂载主仓的单子仓独立克隆环境下，退回 `<subrepo>/docs/00-待办/`，命名规则相同。
 
-1. **共享编号池**：主仓与 5 个子仓共享三位零填充递增序列 `NNN`（如 `146`、`147`）；`>= 500` 段位专供外部 Issue / 工单直接映射特例，不参与常规递增最大值计算。
-2. **取号即占位**：通过 `.specify/scripts/bash/create-new-feature.sh [--repo <subrepo>] "<主题>"` 取号后，脚本立即在目标仓库创建 `<NNN-主题>/spec.md` 占位；倡议立项后先行提交目录占位或随首个 Commit 推送。若多端并发立项发生编号碰撞，后提交方递增 `+1` 重新取号。
-3. **单仓独立克隆场景**：协作者在未挂载主仓的单子仓克隆环境立项时，需先核实最新全局编号并通过 `--number <NNN>` 显式传入。
-4. **历史重号整编（2026-11-13 起）**：存量归档发生跨仓编号碰撞时，按「**已完成往前找最小空闲编号**、**未开始用更大编号**」重编；只改目录名与文档内编号引用，不改历史 git 分支名。活跃专案永不因碰撞被改号。
+### 2.2 目录命名与结构
+
+- 目录名为 `story-<7位>-<中文主题>` 或 `bug-<7位>-<中文主题>`。7 位是 19 位长 ID 去掉固定前缀 `114516933300` 后的后缀，转换由 `tapd-ops` 统一提供，前缀不符即报错。
+- 本地文档头部、TAPD 评论与 commit 关键字一律写 19 位长 ID；7 位后缀只用于本地目录名。
+- `docs/00-7待办/` 下平铺一层，不按技术域（`01-前端` / `02-backend` / `03-core-backend` / `04-混合`）或状态（`待处理`）分层；不再使用 NNN 三位编号与取号占位。
+- 需求在 TAPD 流转为 `已实现`（缺陷为 `已修复`）后，用普通 `mv` 把目录移到同级 `已完成/`。本地位置与 TAPD 状态不一致时以 TAPD 为准。
+- 未命中建单边界的小改动不建本地目录。
+
+### 2.3 历史归档
+
+- 2026-12-10 之前的 `已完成/` 历史目录原样保留在本机，不改名、不补建 TAPD；退出 git 跟踪前的版本可从 git 历史找回。
+- 两份发版回归测试检查清单属于测试资产，存放在 `docs/01-版本记录/回归测试/`，继续随 git 跟踪。
 
 ---
 
@@ -55,7 +63,7 @@ globs: "docs/**/*, */docs/**/*, AGENTS.md, */AGENTS.md, contracts/**/*"
 | 修改 `global_ctx` 字段或公共 SSE 事件协议 | 更新主仓 `global_ctx` 规范或 `tilo-core-engine/contracts/sse-events.md`，执行 `infra-rules-skills-sync/execute.py --sync-subrepos` 刷新 `contracts-ref/` | `docs_lint.py --check-projections` |
 | 新增微服务、变更标准端口、调整环境变量或网关转发 | 更新 `docs/08-跨仓协同/service-topology.md` 及关联子仓 `docs/operations/` | PR 检查清单、`docs_lint.py` |
 | 子仓内部新增核心模块分层或重大单仓技术选型 | 更新 `<subrepo>/docs/architecture/` 或新增 `<subrepo>/docs/adr/`，按需校准 `<subrepo>/AGENTS.md` | PR 检查清单、`docs_lint.py` |
-| 完成单仓或跨仓待办专案开发验收 | 将专案目录 `git mv` 移入本仓或主仓对应的 `已完成/` 子目录 | `docs_lint.py --check-structure` |
+| 完成需求或缺陷的开发验收 | TAPD 写验收评论并流转状态；本地专案目录 `mv` 至 `docs/00-7待办/已完成/`（本地，不进 git） | `infra-tapd-integration-standards.md §6` |
 | 执行 `release_tag.sh` 多仓协同发版打标 | 更新 `docs/08-跨仓协同/compatibility-matrix.md` 与 `docs/01-版本记录/CHANGELOG.md` | `release_gate_audit.sh`、`release_tag.sh --analyze` |
 
 ---

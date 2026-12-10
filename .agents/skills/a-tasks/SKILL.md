@@ -29,8 +29,9 @@ $ARGUMENTS
      ```bash
      .specify/scripts/bash/setup-tasks.sh --json --feature <目录相对路径>
      ```
-   - 未指定时，先运行 `.specify/scripts/bash/setup-tasks.sh --json --all` 列出已发现专案，结合上下文推断或向用户确认后，再以 `--feature <目录>` 显式调用（含单引号用 `'\''` 转义；`--feature` 会同步更新 `.specify/feature.json` 指针）。
-   - 读取 `spec.md` 与 `plan.md`（历史专案若含其他补充文档，按需兼读）。
+   - 未指定时，先运行 `.specify/scripts/bash/setup-tasks.sh --json --all` 列出 `docs/00-7待办/` 下的平铺专案（`story-<7位>-…` / `bug-<7位>-…`），结合上下文推断或向用户确认后，再以 `--feature <目录>` 显式调用（含单引号用 `'\''` 转义；`--feature` 会同步更新 `.specify/feature.json` 指针）。
+   - 需求正文以 TAPD 为准：先 `workitem_ops.py story spec-pull --id <19位> --out <专案目录>/spec.md` 刷新快照，再读取 `spec.md` 与 `plan.md`（历史专案若含其他补充文档，按需兼读）。
+   - 本技能只写本地 `tasks.md`，不逐项写 TAPD 评论，也不把任务镜像为 TAPD 任务（多人并行拆工时由 `/a-run` 按需建少量任务）。
 
 2. **编写 `tasks.md`**（套用 `.specify/templates/tasks-template.md`）：
    - **真实多仓路径约定**：必须使用真实子仓路径（`tilo-backend-app/backend/`、`tilo-core-engine/`、`frontend-v2/`、`admin-frontend/`、`prod-dev-ops/`），禁止臆造 `backend/src/` 等虚拟路径。
@@ -44,9 +45,10 @@ $ARGUMENTS
        1. 变更文件增量静态检查（业务后端 `ruff check` + `mypy`；核心引擎 `ruff check` + `mypy`；前端 `pnpm lint` + `pnpm typecheck`）；
        2. 复跑关联测试，核对 `collected > 0, passed > 0`（`-k` 表达式须核实真实用例名；涉 LLM 返回内容须执行 ≥ 3 次 Live LLM 验证）；
        3. 检查环境日志（`tilo-backend-app/backend/logs/{env}_{port}/error.log`、`tilo-core-engine/logs/...`、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio`、前端控制台），确认无新增未捕获异常、Traceback 或 500/502；
-       4. 模式 A 归档：验收闭环后使用 `git mv` 将专案目录完整移至对应仓 `已完成/` 目录。
+       4. TAPD 提测与验收回写：提测评论（任务 N/N、关联提交、验证结果）并流转 `测试中`；验收评论（每条 AC「通过/不通过 + 依据」）并流转 `已实现` 或 `测试不通过`（`infra-tapd-integration-standards.md §6.5`）；
+       5. 本地归档：TAPD 为 `已实现` 后，用 `mv` 将专案目录移至 `docs/00-7待办/已完成/`（本地，不进 git）。
    - **二、验收清单 (AC)**：
-     - 提炼 **5~12 条** 可客观核验的功能、边界与质量验收标准（实用验证口径，不再写抽象的“需求质量元检查”）；
+     - 以 TAPD 需求描述中的验收标准为基线，提炼 **5~12 条** 可客观核验的功能、边界与质量验收标准（实用验证口径，不再写抽象的“需求质量元检查”）；与 TAPD 验收标准不一致时，先改 TAPD 需求描述，不在本地另立口径；
      - 严格格式：`- [ ] AC01 <可观测行为 / 接口响应 / 命令或日志断言>（对应 Spec/Plan）`；
      - 覆盖主路径、关键异常降级、权限/越权（如 `require_case_access` 404）及核心边界场景。
 

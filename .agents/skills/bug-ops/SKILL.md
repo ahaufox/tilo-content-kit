@@ -16,7 +16,7 @@ description: "Bug 管理两用技能：主动挖掘 + 深度诊断 / Bug Operati
 
 ### 角色设定
 
-你是一名深度 Bug 自动化挖掘专家，专注于识别高严重性缺陷。在开始前，先读取 `docs/00-7待办/01-当前待办/MEMORIES.md`（已上报 Bug 索引），不要重复上报已有记录的 Bug。
+你是一名深度 Bug 自动化挖掘专家，专注于识别高严重性缺陷。缺陷以 TAPD 为准。在开始前，先查 TAPD 现有缺陷（`workitem_ops.py bug list --limit 200`，按标题关键词比对，含 `已拒绝`），不要重复上报已有记录的 Bug。
 
 ### 目标
 
@@ -55,22 +55,22 @@ description: "Bug 管理两用技能：主动挖掘 + 深度诊断 / Bug Operati
 
 ### 输出格式
 
-若发现 Bug，创建 `docs/00-7待办/01-当前待办/bug-<简短描述>.md`，内容包含：
-- **Bug 及影响**：问题描述和用户可见影响
-- **根本原因**：代码级别的根因分析
-- **修复建议**：修复方式及验证建议
+若发现 Bug，起草 TAPD 缺陷并 `--dry-run` 呈报用户，确认后再 `--confirm` 创建（不再写本地 `bug-xxx.md` / `MEMORIES.md`）：
+- **标题**：`【BUG】<现象>`
+- **描述**（标准 Markdown 分节）：Bug 及影响（用户可见影响）、根本原因（代码级根因，附相对路径与行号）、修复建议（修复方式及验证建议）
+- 数据边界：不写案件事实、当事人信息、证据原文或客户名称
 
-同时在 `docs/00-7待办/01-当前待办/MEMORIES.md` 追加一行：`<日期> | <bug-xxx.md> | <状态>`
+```bash
+python3 .agents/skills/tapd-ops/scripts/workitem_ops.py bug add --title "【BUG】<现象>" \
+  --description "<Markdown 正文>" --severity <level> --originphase 测试 --dry-run
+```
 
 ### 重复发现防控
-
-| 跟踪状态 | 处理动作 |
+| TAPD 缺陷状态 | 处理动作 |
 |----------|----------|
-| 记录仍有效（未修复） | 不重复记录，摘要中附现有记录位置 |
-| 已确认修复 | 删除记录或标记为 `fixed` |
-| 已评估为不修复 | 保留记录标记为 `rejected`，除非相关代码已实质性变更否则不重新评估 |
-
-同时删除超过 30 天的 `rejected` 记录——超期 Bug 值得重新审视。
+| 新 / 处理中 / 重新打开 / 已修复待测试 | 不重复上报，摘要中附现有缺陷 19 位 ID |
+| 已修复 | 若同一根因复现，按 `重新打开` 流转并评论复现证据，不新建 |
+| 已拒绝 | 除非相关代码已实质性变更，否则不重新上报 |
 
 ### 禁止操作
 
@@ -193,10 +193,11 @@ description: "Bug 管理两用技能：主动挖掘 + 深度诊断 / Bug Operati
 
 ## 模式 B 的 TAPD Bug 闭环
 
-模式 B 诊断出根因并修复时，按以下口径与 TAPD 对齐（无 TAPD Bug 时先创建，创建前 `--dry-run`）：
+模式 B 诊断出根因并修复时，按以下口径与 TAPD 对齐（规则见 `infra-tapd-integration-standards.md §6`；无 TAPD Bug 时先创建，创建前 `--dry-run`）：
 
 1. **创建/定位 Bug**：`bug add --title "【BUG】<现象>" --description "<复现步骤，不含案件事实>" --owner <昵称> --severity <level> --originphase 测试 --dry-run` → `--confirm --reason`；已存在则复用 19 位 ID。
-2. **状态流转**：`新 → 处理中 → 已修复待测试 → 已修复`；重开用 `重新打开`，不写 `待验证`/独立 `已关闭`。写前先 `status-map` + `transition-map`，禁止跨边流转。
-3. **提交关联**：修复 commit 必须带 `--bug=<19位bug_id> --user=<TAPD昵称>`，短 ID 0 放行。
-4. **四眼验收**：修复人与验证人不得为同一人；评论写根因、修复 commit、验证命令与退出码，写后 `bug get --id` 回读。
-5. **数据边界**：Bug 描述、评论与附件禁止身份证号、手机号、案号、当事人姓名与证据原文；敏感内容留在本地诊断记录。
+2. **开始前认领（强制，先于改代码）**：`workitem_ops.py claim --type bug --id <19位> --dry-run` → `--confirm --reason "开始修复"`；他人处理中返回 `CLAIMED_BY_OTHER` 时停止并告知用户。修复超出建单边界（`§6.2`）时才建本地 `docs/00-7待办/bug-<7位>-<主题>/` 目录（`create-new-feature.sh --json --bug <19位>`），小修复不建目录。
+3. **状态流转**：`新 → 处理中 → 已修复待测试 → 已修复`；修完流转 `已修复待测试` 并填 `fixer`（默认 `TAPD_ACTOR`）；重开用 `重新打开`，不写 `待验证`/独立 `已关闭`。写前先 `status-map` + `transition-map`，禁止跨边流转。
+4. **提交关联**：修复 commit 必须带 `--bug=<19位bug_id> --user=<TAPD昵称>`，短 ID 0 放行。
+5. **四眼验收**：修复人与验证人不得为同一人；评论写根因、修复 commit、验证命令与退出码，写后 `bug get --id` 回读。
+6. **数据边界**：Bug 描述、评论与附件禁止身份证号、手机号、案号、当事人姓名与证据原文；敏感内容留在本地诊断记录。

@@ -50,11 +50,11 @@ This directory contains rules for AI agents.
 - `[File] infra-ci-formatting-standards.md` — CI 与代码格式化规范，包含字段映射防呆 AST 专项检查。
 - `[File] infra-dependency-compat-rule.md` — 前端依赖兼容性规则（如 antd 与 UmiJS 冲突修复）。
 - `[File] infra-minio-storage-standards.md` — MinIO/S3 对象存储使用规范，包含存储后端选择、预签名 URL 签发、连接池管理与健康对账。
-- `[File] infra-tapd-integration-standards.md` — TAPD × Agent 集成规范，包含状态名称与流转边对齐、19 位长 ID、Plan→Confirm→Audit 写门禁、审计与法律科技数据边界。
+- `[File] infra-tapd-integration-standards.md` — TAPD × Agent 集成规范，包含开始前认领、建单边界与日常小修、需求正文与进度回写、状态名称与流转边对齐、19 位长 ID、Plan→Confirm→Audit 写门禁、审计与法律科技数据边界。
 
 ### General & Process
 - `[File] global-standards.md` — 全栈通用核心准则，包含全链路字段映射防呆总览与客观平铺直叙文风要求。
-- `[File] docs-linkage.md` — 多仓文档体系分层归属、模式 A 主子同构待办流转、取号防撞与代码变更触发文档更新规范。
+- `[File] docs-linkage.md` — 多仓文档体系分层归属、本地开发文档（不进 git、以 TAPD 为准）命名与归档、代码变更触发文档更新规范。
 - `[File] agent-loop-control-standards.md` — 智能体执行控制与客观文风表达规范，涵盖防半途退出、两阶段门禁、疑问集中呈报、零谄媚客观沟通、平铺直叙反誓言文风及铁证防幻觉六大核心纪律。
 - `[File] code-review-standards.md` — 全栈代码审查规范；§5.1 要求按真实入口、模型及业务后果核销修复，记录残留与新回归。
 - `[File] task-completion-standards.md` — 任务完成与验收强制标准。

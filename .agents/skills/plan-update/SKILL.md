@@ -41,17 +41,17 @@ triggers:
 
 ### 示例 1：指定路径一键核查整改
 ```text
-/plan-update frontend-v2/docs/00-待办/173-ai-message-hierarchy-and-capsule-refinement/plan-review.md
+/plan-update docs/00-7待办/story-1000038-模型价格兜底库/plan-review.md
 ```
 
 ### 示例 2：传入专案编号
 ```text
-/plan-update 173
+/plan-update 1000038
 ```
 
 ### 示例 3：自然语言指令
 ```text
-读取 frontend-v2/docs/00-待办/173-ai-message-hierarchy-and-capsule-refinement/plan-review.md，核实其中说明的问题是否存在。如果存在，则进行方案调整，如果计划已经执行，则进行代码修复。
+读取 docs/00-7待办/story-1000038-模型价格兜底库/plan-review.md，核实其中说明的问题是否存在。如果存在，则进行方案调整，如果计划已经执行，则进行代码修复。
 ```
 
 ---
@@ -89,8 +89,9 @@ triggers:
 ### 阶段一：目标定位与报告解析 (Discovery & Parsing)
 
 1. **目标定位**：
-   - **显式路径**：用户提供绝对路径或相对路径（如 `frontend-v2/docs/00-待办/173-.../plan-review.md`）；
-   - **编号/名称**：用户提供数字编号（如 `173`）或专案目录名，在 `docs/00-7待办/`、`frontend-v2/docs/00-待办/`、`tilo-backend-app/backend/docs/00-待办/` 中匹配目标专案；
+   - **显式路径**：用户提供绝对路径或相对路径（如 `docs/00-7待办/story-1000038-.../plan-review.md`）；
+   - **ID/名称**：用户提供 7 位或 19 位 TAPD ID（如 `1000038`）或专案目录名，在主仓 `docs/00-7待办/`（含 `已完成/`）中匹配 `story-<7位>-*` / `bug-<7位>-*`；单子仓独立克隆环境改在 `<subrepo>/docs/00-待办/` 中匹配。2026-12-10 前的历史专案仍可按旧编号目录名匹配；
+   - **需求层问题**：核实为需求正文（范围、验收标准）有误时，整改落在 TAPD 需求描述（`story spec-push`），再 `story spec-pull` 刷新本地快照；
    - **上下文自适应**：未传参时，从当前对话上下文、最近打开的文件或待办目录中自动发现待处理的 `plan-review.md`。
 2. **结构化提取**：
    运行解析辅助脚本提取结构化清单：

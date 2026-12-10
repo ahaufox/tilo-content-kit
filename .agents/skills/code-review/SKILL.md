@@ -25,7 +25,7 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 
 ### 模式 A：待办专案与方案规划深度审查 (Plan & Architecture Review Mode)
 
-当审查对象为**待办专案目录**（如 `docs/00-7待办/<分层>/<专案编号>/`）或**系统设计方案**（含 spec.md / plan.md / tasks.md / research.md 等）时，自动激活本模式。
+当审查对象为**本地专案目录**（如 `docs/00-7待办/story-<7位>-<主题>/`，`spec.md` 为 TAPD 需求描述快照）或**系统设计方案**（含 spec.md / plan.md / tasks.md / research.md 等）时，自动激活本模式。
 
 #### 核心强制铁律：每次评审必须生成版本化底稿 `plan-review-{x}.md`
 1. **严禁口头流转与临时对话输出**：针对方案的审查结论与详细剖析，**必须使用文件写入工具持久化落盘至该专案目录下的 `plan-review-{x}.md` 文件中**（如初审必须生成 `plan-review-1.0.md`；若已存在则顺延递增，如二审生成 `plan-review-1.1.md` 或 `plan-review-2.0.md`），作为后续修订与对账核销的 SSOT 底稿。

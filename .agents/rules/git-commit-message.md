@@ -41,7 +41,8 @@ trigger: always_on
 
 ## 4. TAPD 关联门禁（业务提交）
 
-1. **业务提交必须关联工作项**：每条业务提交在 Commit Message 中携带 `--story=<19位story_id>`、`--bug=<19位bug_id>` 或 `--task=<19位task_id>`，并同时携带 `--user=<TAPD昵称>`；多个工作项可写多个关键字。
+1. **业务提交必须关联工作项**：每条业务提交在 Commit Message 中携带 `--story=<19位story_id>`、`--bug=<19位bug_id>` 或 `--task=<19位task_id>`，并同时携带 `--user=<TAPD昵称>`；多个工作项可写多个关键字。`--user` 默认取 `.env` 中的 `TAPD_ACTOR`。
+   - 未命中建单边界的小改动挂长期「日常小修」需求：`--story=<日常小修ID>`，见 `infra-tapd-integration-standards.md §6.4`。
 2. **短 ID 禁止**：只接受 19 位长 ID；页面短编号不得进入 Commit Message。
 3. **豁免提交**：`chore(submodule): ...`、`chore(deps): ...`、`chore(release): ...`、`Merge ...`、`Revert ...`、`revert: ...` 不阻断，但必须在门禁输出中单独计数。
 4. **提交前校验**：在提交或发起 PR 前运行：

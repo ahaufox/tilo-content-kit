@@ -38,7 +38,7 @@ AI 完全自主负责：**分析变更 → 智能分组分桶 → 决策独立�
 |---------|------|----------|
 | **前后端混排 🚫** | 严禁将后端代码与前端页面混入同一个 Commit | 拆分为 `backend` 桶与 `frontend` 桶分别提交 |
 | **双前端混排 🚫** | 严禁将 `frontend-v2` 与 `admin-frontend` 混入同一个 Commit | 分别设立独立的客户端桶 |
-| **代码与文档混排 🚫** | 严禁将业务代码与 `docs/`（如 00-7待办、规划文档）混入同一个 Commit | 业务代码提 `feat/fix`，规划文档独立提 `docs` 桶 |
+| **代码与文档混排 🚫** | 严禁将业务代码与 `docs/`（如规划文档、版本记录）混入同一个 Commit | 业务代码提 `feat/fix`，规划文档独立提 `docs` 桶 |
 | **数据结构与视图混排 🚫** | 严禁将 Alembic 迁移/数据模型与前端 UI 界面混入同一个 Commit | 数据库层先行提交 `feat(db)`，前端后行提交 |
 | **重构/格式与新功能混排 🚫** | 严禁将自动化格式格式化 (`style`) 或架构重构 (`refactor`) 与业务特性混在同一个 Commit | 格式/重构单独建桶先提，业务逻辑后提 |
 | **规则技能与业务混排 🚫** | 严禁将 `.agents/` 规则/技能配置与具体业务代码混入同一个 Commit | 规则技能独立提 `chore(agent)` 或 `feat(skill)` |
@@ -68,7 +68,7 @@ AI 完全自主负责：**分析变更 → 智能分组分桶 → 决策独立�
 | **2. 后端核心层** | `tilo-backend-app/backend/routers/`, `tilo-backend-app/backend/services/`, `tilo-core-engine/agents/`, `tilo-backend-app/backend/schemas/` | `feat(backend): 实现用户数据概览接口及统计服务` | `ruff check --no-cache <files>`<br>`cd tilo-backend-app/backend && ../../.venv/bin/pytest <test_files> -v` |
 | **3. 前端客户端** | `frontend-v2/src/`, `frontend-v2/openapi.json` | `feat(frontend): 用户设置页新增统计卡片与指标网格` | `cd frontend-v2 && pnpm lint`<br>`cd frontend-v2 && pnpm test -- --run <test_files>` |
 | **4. 管理后台** | `admin-frontend/src/`, `admin-frontend/config/oneapi.json` | `feat(admin): 案件管理详情同步最新字段契约` | `cd admin-frontend && pnpm lint` |
-| **5. 文档与待办** | `docs/00-7待办/`, `docs/02-规划/`, `*.md` | `docs: 更新 CNB 未关闭 Issue 处理进度与阶段清单` | 检查 Markdown 链接与排版格式 |
+| **5. 文档** | `docs/01-版本记录/` ~ `docs/08-跨仓协同/`, `*.md`（`docs/00-7待办/` 是本地开发文档，已 gitignore，不入任何桶） | `docs: 追加账户统计接口变更记录` | 检查 Markdown 链接与排版格式 |
 | **6. 基建与技能** | `.agents/`, `scripts/`, `dev-ops/`, `.github/` | `feat(skill): infra-git-auto-suite 升级为默认分组提交` | 运行对应脚本自测 |
 
 > **提示**：当某个核心功能的后端接口修改并伴随配套的单元测试时，该单测属于同领域文件，**应当**与该模块代码放在同一 bucket（例如 `tilo-backend-app/backend/routers/foo.py` 与 `tilo-backend-app/backend/tests/test_foo.py` 同属后端桶）。但严禁将前端测试或文档塞入后端桶！
@@ -135,10 +135,10 @@ cat << 'EOF' > /tmp/git_commit_plan.json
     },
     {
       "files": [
-        "docs/00-7待办/04-混合/待处理-CNB未关闭Issue全量处理先后计划-2026-09-02.md"
+        "docs/08-跨仓协同/interface-changelog.md"
       ],
       "verify_cmds": [],
-      "commit_message": "docs: 更新账户统计接口开发完成待办状态"
+      "commit_message": "docs: 追加账户统计接口变更记录"
     }
   ],
   "push": false

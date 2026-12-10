@@ -1,6 +1,6 @@
 ---
 name: "a-run"
-description: "实施计划执行器。按 tasks.md 依赖顺序执行编码实施、逐条核验验收清单(AC)、排查环境日志并完成模式 A 归档。关键词：实施执行/Tasks/任务执行/计划落地/编码实施/implement tasks/a-run。"
+description: "实施计划执行器。先在 TAPD 认领，按 tasks.md 依赖顺序执行编码实施、逐条核验验收清单(AC)、排查环境日志，在 TAPD 回写提测与验收并归档本地专案目录。关键词：实施执行/Tasks/任务执行/计划落地/编码实施/implement tasks/a-run。"
 argument-hint: "可选的目标目录、任务过滤或实施指导"
 compatibility: "需要 .specify/ 目录与 tasks.md"
 user-invocable: true
@@ -9,7 +9,7 @@ disable-model-invocation: false
 
 # 实施计划执行 (`/a-run`)
 
-按 `tasks.md` 落地代码、核验 AC、检查环境日志并完成模式 A 归档。
+按 `tasks.md` 落地代码、核验 AC、检查环境日志，在 TAPD 回写提测与验收后归档本地专案目录。状态以 TAPD 为准（`.agents/rules/infra-tapd-integration-standards.md §6`），本地文档不进 git（`.agents/rules/docs-linkage.md §2`）。
 
 ## 输入
 
@@ -21,7 +21,10 @@ $ARGUMENTS
 
 1. **定位专案与加载上下文**：
    - 运行 `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks`（若 `$ARGUMENTS` 指定了专案或需防指针漂移，显式传 `--feature <目录>`；含单引号用 `'\''` 转义）。
-   - 读取 `spec.md`、`plan.md`、`tasks.md`（以及存在时的 `.specify/memory/constitution.md`）。若历史专案另有补充文档，按需兼读。
+   - 读取 `spec.md`（先 `workitem_ops.py story spec-pull` 刷新 TAPD 快照）、`plan.md`、`tasks.md`（以及存在时的 `.specify/memory/constitution.md`）。若历史专案另有补充文档，按需兼读。
+   - **开始前认领（强制，先于任何代码改动）**：目录名 `story-<7位>` / `bug-<7位>` 对应的工作项执行
+     `workitem_ops.py claim --type story|bug --id <19位> --local-dir <专案目录> --dry-run` → `--confirm --reason "开始编码"`。
+     返回 `CLAIMED_BY_OTHER` 时停止并告知用户；已由自己认领则脚本跳过写入。
 
 2. **代码定位（CodeGraph 优先）**：
    - 若仓库根目录存在 `.codegraph/`：
@@ -43,25 +46,32 @@ $ARGUMENTS
    - **环境日志排查（强制）**：检查 `tilo-backend-app/backend/logs/{env}_{port}/error.log`（或 `tilo-core-engine/logs/...`）、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio` 与前端控制台，确认无新增未捕获异常、Traceback 或 500/502 报错。
    - **逐条核验 AC**：对照 `tasks.md` 中的「二、验收清单 (AC)」逐项验证并勾选 `- [x]`；若实现相对原方案有调整，反向同步更新 `spec.md` / `plan.md`，保持文档与代码一致。
 
-5. **TAPD 执行回写（存在 story/bug 时执行）**：
-   - 每个任务完成即回写证据评论，评论写明任务 ID、变更文件、验证命令与退出码；状态流转按线上工作流，写前先 `status-map` + `transition-map`：
+5. **TAPD 节点回写（只在关键节点写，不逐项任务写）**：
+   - 写状态前先 `status-map` + `transition-map`；评论作者与 `--user` 默认取 `TAPD_ACTOR`；每次写入后 `get` 回读，并回显 `.tapd/audit/<workspace>/<YYYY-MM>.jsonl` 路径；`INVALID_TRANSITION` 不得绕过。
+   - **阻塞**：遇到需要他人处理或外部阻断时，立即写评论说明原因与需要谁处理。
+   - **提测**：全部任务完成后写提测评论（任务完成 N/N、关联提交、验证命令与结果摘要），流转 `测试中`：
      ```bash
-     # 开始编码 / 提测 / 验收通过
-     workitem_ops.py story update --id <story_id> --status "开发中" --confirm --reason "开始编码"
+     workitem_ops.py comment add --entry-type stories --entry-id <story_id> \
+       --description "## 【a-run】提测
+     - 任务：N/N 完成
+     - 关联提交：<hash 列表或待提交>
+     - 验证：<命令与结果摘要>" --dry-run   # 确认后 --confirm --reason "提测"
      workitem_ops.py story update --id <story_id> --status "测试中" --confirm --reason "提测"
+     ```
+   - **验收**：逐条 AC 核验后写验收评论（每条一行「通过/不通过 + 依据」），全部通过流转 `已实现`；未通过流转 `测试不通过`，再回到 `开发中` 修复：
+     ```bash
      workitem_ops.py story update --id <story_id> --status "已实现" --confirm --reason "验收通过"
-     # 测试失败先回退，再修
      workitem_ops.py story update --id <story_id> --status "测试不通过" --confirm --reason "验收失败: <原因>"
      workitem_ops.py story update --id <story_id> --status "开发中" --confirm --reason "进入修复"
      ```
-   - 任务落库（按需，非默认）：需求评论与状态已承载进度，`tasks.md` 留在仓库、不镜像为 TAPD 任务。仅当同一需求多人并行拆工，或某子项需独立排期/独立工时时，才按里程碑建少量任务（建议 3–5 条）：`task add --name "[T1.x] ..." --story-id <story_id> --owner <昵称> --dry-run` → `--confirm --reason`；一项任务只建一条并挂到对应需求，不得出现无归属任务。
-   - Bug 修复提交必须带 `--bug=<19位> --user=<昵称>`；修复与验证分离，验证人不得为修复人。
-   - 每次写入后 `get` 回读，并回显 `.tapd/audit/<workspace>/<YYYY-MM>.jsonl` 路径；`INVALID_TRANSITION` 不得绕过。
+   - **缺陷**：修完流转 `已修复待测试`，评论写根因、修复提交与验证结果并填 `fixer`；由非修复人验证后置 `已修复`。修复提交带 `--bug=<19位> --user=<昵称>`。
+   - **任务落库（按需，非默认）**：`tasks.md` 只留本地，不镜像为 TAPD 任务、不逐项写评论。仅当同一需求多人并行拆工，或某子项需独立排期/独立工时时，才按里程碑建少量任务（建议 3–5 条）：`task add --name "[T1.x] ..." --story-id <story_id> --owner <昵称> --dry-run` → `--confirm --reason`；一项任务只建一条并挂到对应需求，不得出现无归属任务。
 
-6. **模式 A 专案归档**：
-   - 全部任务与 AC 通过后，使用 `git mv` 将专案目录完整移动至对应仓 `已完成/` 目录保留底稿，不做物理删除（无需维护中心化总清单）：
-     - 主仓专案：`git mv "docs/00-7待办/<分层>/<专案>" "docs/00-7待办/已完成/<专案>"`
-     - 子仓专案：`git mv "<subrepo>/docs/00-待办/<专案>" "<subrepo>/docs/00-待办/已完成/<专案>"`
+6. **本地专案归档**：
+   - TAPD 已流转为 `已实现`（缺陷为 `已修复`）后，用普通 `mv` 将专案目录移到同级 `已完成/`，不做物理删除；本地文档不进 git，不使用 `git mv`：
+     - 主仓：`mv "docs/00-7待办/<专案目录>" "docs/00-7待办/已完成/<专案目录>"`
+     - 单子仓独立克隆：`mv "<subrepo>/docs/00-待办/<专案目录>" "<subrepo>/docs/00-待办/已完成/<专案目录>"`
+   - TAPD 尚未流转（如等待他人验收）时保留原位，本地位置与 TAPD 不一致时以 TAPD 为准。
    - 清空 `.specify/feature.json`：
      ```bash
      jq -cn '{"feature_directory":""}' > .specify/feature.json 2>/dev/null || printf '{"feature_directory":""}\n' > .specify/feature.json
@@ -70,5 +80,5 @@ $ARGUMENTS
 
 7. **完成汇报与 Review 门禁**：
    - 依据 `.specify/extensions.yml` 提示可选后置动作（如 `code-review`、`codegraph sync`）。
-   - 向用户呈报：变更文件清单、静态检查与测试通过凭据（含用例数）、日志检查结果及归档路径。
+   - 向用户呈报：变更文件清单、静态检查与测试通过凭据（含用例数）、日志检查结果、TAPD 回写与状态（含审计路径）及本地归档路径。
    - **所有变更保留在本地工作区等待用户 Review，严禁未经用户明确确认私自执行 `git commit` 或 `git push`。**

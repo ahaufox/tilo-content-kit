@@ -11,8 +11,8 @@ plan_audit_guard.py — 方案与实施计划前置自动化静态审计工具 (
   5. 多格式输出：支持终端高亮、Markdown 报告嵌入片段与 JSON 结构化数据输出。
 
 使用示例：
-  python3 plan_audit_guard.py docs/00-7待办/04-混合/146-多仓文档体系与智能体协同治理重构/
-  python3 plan_audit_guard.py docs/00-7待办/04-混合/146-多仓文档体系与智能体协同治理重构/ --format=markdown
+  python3 plan_audit_guard.py docs/00-7待办/story-1000038-模型价格兜底库/
+  python3 plan_audit_guard.py docs/00-7待办/story-1000038-模型价格兜底库/ --format=markdown
 """
 
 import re

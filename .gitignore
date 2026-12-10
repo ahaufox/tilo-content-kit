@@ -19,3 +19,6 @@ dist/
 
 
 *.pyc
+
+# 2026-12-10 起本地开发文档不进 git：需求、进度与缺陷以 TAPD 为准（主仓 docs-linkage.md §2）
+docs/00-待办/

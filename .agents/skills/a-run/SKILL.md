@@ -9,6 +9,8 @@ disable-model-invocation: false
 
 # 实施计划执行 (`/a-run`)
 
+> **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
+
 按 `tasks.md` 落地代码、核验 AC、检查环境日志，在 TAPD 回写提测与验收后归档本地专案目录。状态以 TAPD 为准（`.agents/rules/infra-tapd-integration-standards.md`），本地文档不进 git（`.agents/rules/docs-and-delivery-standards.md`）。
 
 ## 输入
@@ -21,7 +23,7 @@ $ARGUMENTS
 
 1. **定位专案与加载上下文**：
    - 运行 `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks`（若 `$ARGUMENTS` 指定了专案或需防指针漂移，显式传 `--feature <目录>`；含单引号用 `'\''` 转义）。
-   - 读取 `spec.md`（先 `workitem_ops.py story spec-pull` 刷新 TAPD 快照）、`plan.md`、`tasks.md`（以及存在时的 `.specify/memory/constitution.md`）。若历史专案另有补充文档，按需兼读。
+   - 读取 `spec.md`（先 `workitem_ops.py story spec-pull` 刷新 TAPD 快照）、`plan.md`、`tasks.md`（以及存在时的 `.specify/memory/constitution.md`）。优先从 `plan.md` 顶部 YAML Frontmatter 读取 `tapd_id` / `tapd_type` / `cnb_issue` / `repos` / `related_notes` 透传至认领、提测回写与 `infra-git-auto-suite` 提交关键字；旧专案无 Frontmatter 时兼容从目录名和正文推断。若历史专案另有补充文档，按需兼读。
    - **开始前认领（强制，先于任何代码改动）**：目录名 `story-<7位>` / `bug-<7位>` 对应的工作项执行
      `workitem_ops.py claim --type story|bug --id <19位> --local-dir <专案目录> --dry-run` → `--confirm --reason "开始编码"`。
      返回 `CLAIMED_BY_OTHER` 时停止并告知用户；已由自己认领则脚本跳过写入。

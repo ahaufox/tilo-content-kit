@@ -26,7 +26,7 @@ allowed-tools:
    ```bash
    python3 .agents/skills/plan-review/scripts/plan_audit_guard.py <目标任务目录或plan.md> --format=markdown
    ```
-2. **核真代码**：读取 `spec.md`/`plan.md`/`tasks.md`，逐一核对未定位引用、组件/Hook/接口存在性与阈值口径，所有问题必须落到真实相对路径与行号。
+2. **核真代码**：读取 `spec.md`/`plan.md`/`tasks.md`（优先解析 `plan.md` YAML Frontmatter 中的 `tapd_id`、`repos`、`related_notes`，兼容旧专案无 Frontmatter 写法），逐一核对未定位引用、组件/Hook/接口存在性与阈值口径，所有问题必须落到真实相对路径与行号。
 3. **审查清单**（仅命中维度输出，未命中零字输出）：需求完整性、技术可行性（职责过载/重依赖）、实现逻辑（先用后初始化/异步竞态/级联扩散）、边界防御（SSE 断流/兜底纯净化/404 裸抛）、用户体验（暗黑模式/禁用技术黑话）、可操作性（清单/验证命令/日志检查）。
 4. **输出格式**：
    - 对话回复严格 **≤25 行**：结论 + 最多 8 条问题（每条 ≤3 行，🟢 建议合并一行）+ `plan-review.md` 路径；

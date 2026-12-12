@@ -260,6 +260,37 @@ def sync_remote(repo: str) -> Tuple[bool, str]:
     return True, "远程同步完成"
 
 
+def _load_tapd_checker() -> Optional[Any]:
+    """按需加载 cnb-pr-check 的 check_commit_message；技能缺失（如部分子仓）时返回 None 并跳过。"""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "cnb-pr-check" / "scripts" / "pr_tapd_check.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("_pr_tapd_check", path)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, "check_commit_message", None)
+
+
+def validate_tapd_refs(buckets: List[Dict[str, Any]]) -> Tuple[bool, str]:
+    """提交前校验各桶 commit_message 的 TAPD 关键字（复用 cnb-pr-check，豁免规则一致）。"""
+    checker = _load_tapd_checker()
+    if checker is None:
+        return True, ""
+    problems: List[str] = []
+    for idx, bucket in enumerate(buckets):
+        ok, _refs, errors = checker(str(bucket.get("commit_message", "")).strip())
+        if not ok:
+            problems.extend(f"桶 #{idx + 1}: {e}" for e in errors)
+    if problems:
+        return False, "❌ [TAPD 关联校验失败] " + "；".join(problems) + "。可设 tapd_check=false 临时豁免"
+    return True, ""
+
+
 def process_buckets(payload: Dict[str, Any], repo: str) -> Dict[str, Any]:
     """核心处理逻辑：逐 bucket add → verify → commit/push，返回报告。"""
     # 当前分支
@@ -282,6 +313,18 @@ def process_buckets(payload: Dict[str, Any], repo: str) -> Dict[str, Any]:
                 "message": err_msg,
                 "buckets": [],
                 "push": {"enabled": should_push, "status": "skipped", "message": "前置跨领域校验失败，未执行任何提交"},
+            }
+
+    # Step 0.2: TAPD 关联前置校验（--story/--bug/--task 19 位 ID + --user），与 CI 门禁同源
+    if payload.get("tapd_check", True):
+        tapd_ok, tapd_msg = validate_tapd_refs(buckets)
+        if not tapd_ok:
+            return {
+                "branch": branch_name,
+                "status": "error",
+                "message": tapd_msg,
+                "buckets": [],
+                "push": {"enabled": should_push, "status": "skipped", "message": "TAPD 关联校验失败，未执行任何提交"},
             }
 
     # Step 0.5: 前置拉取最新远端提交（防冲突）

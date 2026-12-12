@@ -23,6 +23,8 @@ description: "Agent 决策与工程教训沉淀技能（替代原 memory-manager
 
 Date: YYYY-MM-DD
 Status: proposed | implemented | rejected
+TAPD: <可选: 19位工作项ID>
+PR: <可选: org/repo#number>
 
 ## Problem
 

@@ -180,6 +180,7 @@ def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
         "structure_check": {},
         "referenced_files": [],
         "broken_links": [],
+        "rejected_notes_hints": [],
         "prior_review": None,
         "summary": {
             "blockers_count": 0,
@@ -227,6 +228,9 @@ def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
     docs_to_scan = [main_plan_file]
     if is_dir:
         for md_file in plan_dir.glob("**/*.md"):
+            rel_parts = md_file.relative_to(plan_dir).parts
+            if any(part.startswith(".") for part in rel_parts):
+                continue
             # 排除生成的审查报告与历史对账报告自身，防止报告引用循环干扰
             if md_file.is_file() and not (
                 md_file.name.startswith("plan-review") or md_file.name.startswith("review-report")
@@ -285,8 +289,96 @@ def audit_plan_structure(target_path: Path, repo_root: Path) -> Dict[str, Any]:
     report["summary"]["unresolved_count"] = sum(
         1 for item in report["referenced_files"] if not item["exists"]
     )
+    report["rejected_notes_hints"] = scan_rejected_notes_hints(all_content, repo_root)
 
     return report
+
+
+_NOTE_STOPWORDS = frozenset({
+    # 英文模板/停用词
+    "agent", "note", "date", "status", "rejected", "problem", "alternatives",
+    "considered", "tapd", "http", "https", "none", "true", "false", "todo",
+    "this", "that", "with", "from", "into", "when", "then", "also", "only",
+    "must", "should", "will", "have", "been", "were", "what", "which",
+    # 中文模板/高频泛化停用词
+    "方案", "问题", "原因", "背景", "结论", "说明", "建议", "需要", "通过",
+    "使用", "进行", "实现", "支持", "避免", "禁止", "严禁", "不再", "是否",
+    "以及", "如果", "因为", "所以", "已经", "可以", "当前", "采用", "否决",
+    "放弃", "替代", "历史", "设计", "文档", "目录", "文件", "系统", "模块",
+    "功能", "接口", "数据", "处理", "检查", "验证", "测试", "更新", "修改",
+    "新增", "删除", "清理", "同步", "改造", "优化", "调整", "变更", "配置",
+    "项目", "仓库", "代码", "脚本", "规则", "技能", "逻辑", "流程", "方式",
+    "机制", "策略", "内容", "信息", "记录", "状态", "结果", "默认", "统一",
+})
+
+_ZH_SPLIT_RE = re.compile(
+    r"[\s，。、；：！？「」『』（）()\[\]【】/\\|·,.;:!?\"'`\-]+|"
+    r"(?:在|的|了|与|和|及|或|对|把|被|向|从|到|中|内|外|上|下|不|未|无|只|都|再|均|也|按|按需|基于|关于|用于)"
+)
+
+
+def _extract_note_terms(note: Path, title: str, text: str) -> List[str]:
+    """从 rejected 笔记中提取中英双语领域关键词，并过滤停用词。"""
+    candidates: List[str] = []
+    seen_terms: set[str] = set()
+
+    def _add(raw_token: str) -> None:
+        token = raw_token.strip("._-/").lower()
+        has_zh = bool(re.search(r"[\u4e00-\u9fff]", token))
+        min_len = 2 if has_zh else 4
+        if len(token) < min_len or (has_zh and len(token) > 12):
+            return
+        if token in _NOTE_STOPWORDS or token in seen_terms:
+            return
+        seen_terms.add(token)
+        candidates.append(token)
+
+    slug_body = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", note.stem)
+    for raw in slug_body.split("-") + re.findall(r"\b[A-Za-z_][A-Za-z0-9_./-]{3,}\b", text):
+        _add(raw)
+
+    # 提取反引号包裹的工程术语与各级标题中的中文领域片段
+    heading_lines = [title] + re.findall(r"^#{1,3}\s+(.+)$", text, re.MULTILINE)
+    code_spans = re.findall(r"`([^`\n]{2,32})`", text)
+    for chunk in heading_lines + code_spans:
+        chunk_clean = re.sub(r"^Agent Note:\s*", "", chunk).strip()
+        if re.fullmatch(r"[A-Za-z0-9_./-]+", chunk_clean):
+            _add(chunk_clean)
+            continue
+        for seg in _ZH_SPLIT_RE.split(chunk_clean):
+            seg_s = seg.strip()
+            if seg_s and re.search(r"[\u4e00-\u9fff]", seg_s):
+                _add(seg_s)
+
+    return candidates
+
+
+def scan_rejected_notes_hints(all_content: str, repo_root: Path) -> List[Dict[str, Any]]:
+    """只读扫描 .agents/notes/rejected/，提示方案是否触及历史已否决思路（不阻断）。"""
+    rejected_dir = repo_root / ".agents" / "notes" / "rejected"
+    if not rejected_dir.is_dir() or not all_content.strip():
+        return []
+    lowered_plan = all_content.lower()
+    hints: List[Dict[str, Any]] = []
+    for note in sorted(rejected_dir.glob("*.md")):
+        if note.name in {"README.md", "AGENTS.md"}:
+            continue
+        text = note.read_text(encoding="utf-8", errors="ignore")
+        title_match = re.search(r"^#\s+Agent Note:\s*(.+)$", text, re.MULTILINE)
+        title = title_match.group(1).strip() if title_match else note.stem
+        candidates = _extract_note_terms(note, title, text)
+        matched = [t for t in candidates if t in lowered_plan]
+        explicit_ref = note.name.lower() in lowered_plan
+        if explicit_ref or len(matched) >= 2:
+            rel_note = str(note.relative_to(repo_root) if note.is_relative_to(repo_root) else note)
+            hints.append(
+                {
+                    "note_path": rel_note,
+                    "title": title,
+                    "matched_terms": ([note.name] if explicit_ref else []) + matched[:5],
+                }
+            )
+    return hints
 
 
 def format_markdown_report(data: Dict[str, Any]) -> str:
@@ -315,6 +407,12 @@ def format_markdown_report(data: Dict[str, Any]) -> str:
     if data.get("prior_review"):
         prior_path = data["prior_review"]["path"]
         lines.append(f"- 触发二审模式: 已存在历史审查报告 `{prior_path}`")
+
+    for hint in data.get("rejected_notes_hints") or []:
+        terms = "、".join(hint.get("matched_terms") or [])
+        lines.append(
+            f"- ⚠️ 命中已否决方案：`{hint['note_path']}`（{hint['title']}；命中词：{terms}），请确认已规避"
+        )
 
     if data["structure_check"]:
         missing = [
@@ -382,6 +480,13 @@ def main():
             print("【⚠️ 文档内部断链】")
             for bl in report["broken_links"]:
                 print(f"  🔗 {bl['source_doc']} -> 目标 '{bl['target_link']}' 不存在")
+            print("-" * 68)
+
+        if report.get("rejected_notes_hints"):
+            print("【⚠️ 命中已否决历史决策】")
+            for hint in report["rejected_notes_hints"]:
+                terms = ", ".join(hint.get("matched_terms") or [])
+                print(f"  ⚠️ {hint['note_path']} ({hint['title']}) | 命中词: {terms}")
             print("-" * 68)
 
         print("审计完成。")

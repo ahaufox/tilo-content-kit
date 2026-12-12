@@ -64,6 +64,11 @@
       "type": "boolean",
       "description": "每次开始提交分桶前是否自动拉取最新远程提交（git pull --rebase），避免基于陈旧基线提交导致远端分叉冲突。默认为 true。",
       "default": true
+    },
+    "tapd_check": {
+      "type": "boolean",
+      "description": "提交前是否校验各桶 commit_message 含 19 位 --story=/--bug=/--task= 与 --user=（复用 cnb-pr-check 规则，豁免 chore(submodule|deps|release)/Merge/Revert）。默认为 true；cnb-pr-check 技能缺失时自动跳过。",
+      "default": true
     }
   }
 }

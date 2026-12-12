@@ -5,6 +5,8 @@ description: "Bug 管理两用技能：主动挖掘 + 深度诊断 / Bug Operati
 
 # Bug 运维技能 (bug-ops)
 
+> **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 查重/建单/认领/流转，只完成代码诊断、本地修复与回归测试，并在汇报中注明「未回写 TAPD，需在主仓补做」。
+
 本技能提供两种工作模式：
 
 - **模式 A：主动挖掘** — 审查近期提交，识别已逃逸审查的高危缺陷
@@ -193,10 +195,10 @@ python3 .agents/skills/tapd-ops/scripts/workitem_ops.py bug add --title "【BUG�
 
 ## 模式 B 的 TAPD Bug 闭环
 
-模式 B 诊断出根因并修复时，按以下口径与 TAPD 对齐（规则见 `infra-tapd-integration-standards.md §6`；无 TAPD Bug 时先创建，创建前 `--dry-run`）：
+模式 B 诊断出根因并修复时，按以下口径与 TAPD 对齐（规则见 `infra-tapd-integration-standards.md §2~§3`；无 TAPD Bug 时先创建，创建前 `--dry-run`）：
 
 1. **创建/定位 Bug**：`bug add --title "【BUG】<现象>" --description "<复现步骤，不含案件事实>" --owner <昵称> --severity <level> --originphase 测试 --dry-run` → `--confirm --reason`；已存在则复用 19 位 ID。
-2. **开始前认领（强制，先于改代码）**：`workitem_ops.py claim --type bug --id <19位> --dry-run` → `--confirm --reason "开始修复"`；他人处理中返回 `CLAIMED_BY_OTHER` 时停止并告知用户。修复超出建单边界（`§6.2`）时才建本地 `docs/00-7待办/bug-<7位>-<主题>/` 目录（`create-new-feature.sh --json --bug <19位>`），小修复不建目录。
+2. **开始前认领（强制，先于改代码）**：`workitem_ops.py claim --type bug --id <19位> --dry-run` → `--confirm --reason "开始修复"`；他人处理中返回 `CLAIMED_BY_OTHER` 时停止并告知用户。修复超出建单边界（`infra-tapd-integration-standards.md §2`）时才建本地 `docs/00-7待办/bug-<7位>-<主题>/` 目录（`create-new-feature.sh --json --bug <19位>`），小修复不建目录。
 3. **状态流转**：`新 → 处理中 → 已修复待测试 → 已修复`；修完流转 `已修复待测试` 并填 `fixer`（默认 `TAPD_ACTOR`）；重开用 `重新打开`，不写 `待验证`/独立 `已关闭`。写前先 `status-map` + `transition-map`，禁止跨边流转。
 4. **提交关联**：修复 commit 必须带 `--bug=<19位bug_id> --user=<TAPD昵称>`，短 ID 0 放行。
 5. **四眼验收**：修复人与验证人不得为同一人；评论写根因、修复 commit、验证命令与退出码，写后 `bug get --id` 回读。

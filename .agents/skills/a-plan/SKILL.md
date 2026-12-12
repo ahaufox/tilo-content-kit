@@ -9,6 +9,8 @@ disable-model-invocation: false
 
 # 实施方案规划 (`/a-plan`)
 
+> **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
+
 本技能只产出单一 `plan.md`（目标 ≤ 150 行），**不再单独生成** `research.md`、`data-model.md`、`quickstart.md` 或 `contracts/`。
 
 需求正文与进度以 TAPD 为准，`plan.md` 是本地开发细节，不进 git；规则见 `.agents/rules/infra-tapd-integration-standards.md`、`.agents/rules/docs-and-delivery-standards.md`。
@@ -21,10 +23,12 @@ $ARGUMENTS
 
 ## 执行步骤
 
+> **规划前分级路由**：① 未命中建单边界的小改动挂「日常小修」（`1145169333001000108`），不写 `plan.md`；② 常规单仓需求直走本流程；③ 跨 ≥2 仓或涉表结构/OpenAPI/SSE 协议变更，先走 `/grilling` 澄清取舍并在 `.agents/notes/proposed/` 留草案后再定稿 `plan.md`。
+
 1. **定位工作项与本地专案目录**：
    - 输入是 19 位 / 7 位 ID：用 `workitem_ops.py id --value <ID>` 转为 19 位长 ID 与目录前缀（`story-<7位>` / `bug-<7位>`）。
    - 输入是目录：直接使用；未指定时运行 `.specify/scripts/bash/setup-plan.sh --json --all` 列出 `docs/00-7待办/` 下的平铺专案，结合上下文推断或向用户确认后，再显式传 `--feature <目录>`（参数含单引号时用 `'\''` 转义；`--feature` 会更新 `.specify/feature.json` 指针）。
-   - 没有工作项：按 `infra-tapd-integration-standards.md §6.2` 判断。小改动不需要 plan，告知用户直接修改、提交挂「日常小修」需求；命中建单边界则先走 `/a-spec` 建单。
+   - 没有工作项：按 `infra-tapd-integration-standards.md §2` 判断。小改动不需要 plan，告知用户直接修改、提交挂「日常小修」需求；命中建单边界则先走 `/a-spec` 建单。
    - 目录不存在时用 `create-new-feature.sh --json --story <19位>`（缺陷用 `--bug <19位>`）创建，不再计算 NNN 编号。
 
 2. **开始前认领（强制，先于任何本地写入）**：
@@ -41,6 +45,7 @@ $ARGUMENTS
 3. **加载上下文**：
    - 运行 `.specify/scripts/bash/setup-plan.sh --json --feature <专案目录>`。
    - 刷新需求快照后读取：`workitem_ops.py story spec-pull --id <19位> --out <专案目录>/spec.md`（需求正文以 TAPD 为准，本地 `spec.md` 只读）。
+   - 检索 `.agents/notes/{implemented,rejected}/` 中与目标模块/技术路线相关的历史决策与否决理由，命中条目路径记入后续 `plan.md` 的 `related_notes` 字段（单子仓无此目录时跳过）。
    - 读取 `.specify/memory/constitution.md`（存在时，仅作约束检查，不在 `plan.md` 复述）。
 
 4. **代码现状穿透核查（铁证原则，先查实情再写方案）**：
@@ -55,9 +60,8 @@ $ARGUMENTS
    - 若存在重大未决设计方案或用户偏好冲突，先集中追问确认（一次一问或简洁选项表，附推荐项）再落笔。
 
 5. **写入单一 `plan.md`**：
-   - 套用 `.specify/templates/plan-template.md` 写入 `<专案目录>/plan.md`（目标 ≤ 150 行；头部写 19 位 TAPD ID；第 2 节填拟改源码文件清单，不列物理行数与阈值），所有源码路径必须使用真实多仓路径（`tilo-backend-app/backend/{routers,services,repositories,models,schemas,tests}/`、`tilo-core-engine/{agents,workflows,contracts,tests}/`、`frontend-v2/src/{app,components,lib,hooks,types}/`、`admin-frontend/`、`prod-dev-ops/`），禁用占位路径。
+   - 套用 `.specify/templates/plan-template.md` 写入 `<专案目录>/plan.md`（目标 ≤ 150 行），先填全顶部 YAML Frontmatter（`tapd_id`、`tapd_type`、`cnb_issue`、`repos`、`related_notes`）供下游 `a-tasks`/`a-run`/`infra-git-auto-suite` 透传；第 2 节填拟改源码文件清单，不列物理行数与阈值；所有源码路径必须使用真实多仓路径（`tilo-backend-app/backend/{routers,services,repositories,models,schemas,tests}/`、`tilo-core-engine/{agents,workflows,contracts,tests}/`、`frontend-v2/src/{app,components,lib,hooks,types}/`、`admin-frontend/`、`prod-dev-ops/`），禁用占位路径。
    - 包含四节：`1. 方案概要`（含「涉及仓库」一行）、`2. 代码现状核查`（含拟改文件清单 + 命中事实）、`3. 实施设计`（涉表结构/DTO/API 契约直接在本节列表说明，不另开文件）、`4. 验证与风险`（精确可执行的测试命令、增量 lint/typecheck、环境日志检查路径：`tilo-backend-app/backend/logs/{env}_{port}/error.log`、`tilo-core-engine/logs/...`、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio`、前端 Console 及后台 Task 日志）。
-   - 若 `CLAUDE.md` 存在 `<!-- SPECKIT START -->` 区块，同步更新计划指针。
 
 6. **前置静态审计（必须执行）**：
    ```bash

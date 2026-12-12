@@ -9,6 +9,8 @@ disable-model-invocation: false
 
 # 功能规格创建与更新 (`/a-spec`)
 
+> **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
+
 需求正文以 TAPD 需求描述（`description`）为准；本地 `spec.md` 只是从 TAPD 拉下来的只读快照，供 `/a-plan`、`/plan-review` 读取。规则见 `.agents/rules/infra-tapd-integration-standards.md`、`.agents/rules/docs-and-delivery-standards.md`。
 
 ## 输入
@@ -23,7 +25,7 @@ $ARGUMENTS
 
 1. **识别需求与建单边界**：
    - 输入是 19 位 / 7 位 ID 或 `story-<7位>-…` 目录：转换为 19 位长 ID（`workitem_ops.py id --value <ID>`），`story get --id` 读取现状。
-   - 输入是功能描述：按 `infra-tapd-integration-standards.md §6.2` 判断建单边界。
+   - 输入是功能描述：按 `infra-tapd-integration-standards.md §2` 判断建单边界。
      - 都未命中（几行代码、几分钟可完成）：告知用户这是小改动，不建单、不写 spec，可直接修改，提交挂「日常小修」需求；结束本技能。
      - 命中任一项：先在 TAPD 按标题搜索有无同类需求（`story list --name <关键词>`）；没有则起草 story（标题 + 正文草稿 + 分类），`story add ... --dry-run` 给用户确认，确认后 `--confirm --reason "新建需求"` 并回读拿到 19 位 ID。
 

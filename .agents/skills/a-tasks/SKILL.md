@@ -9,6 +9,8 @@ disable-model-invocation: false
 
 # 任务与验收清单生成 (`/a-tasks`)
 
+> **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
+
 本技能已合并原 `/a-ac`，在单一 `tasks.md` 中维护 **「一、执行任务」** 与 **「二、验收清单 (AC)」**（目标 ≤ 80 行）。
 
 ## 输入
@@ -30,7 +32,7 @@ $ARGUMENTS
      .specify/scripts/bash/setup-tasks.sh --json --feature <目录相对路径>
      ```
    - 未指定时，先运行 `.specify/scripts/bash/setup-tasks.sh --json --all` 列出 `docs/00-7待办/` 下的平铺专案（`story-<7位>-…` / `bug-<7位>-…`），结合上下文推断或向用户确认后，再以 `--feature <目录>` 显式调用（含单引号用 `'\''` 转义；`--feature` 会同步更新 `.specify/feature.json` 指针）。
-   - 需求正文以 TAPD 为准：先 `workitem_ops.py story spec-pull --id <19位> --out <专案目录>/spec.md` 刷新快照，再读取 `spec.md` 与 `plan.md`（历史专案若含其他补充文档，按需兼读）。
+   - 需求正文以 TAPD 为准：优先从 `plan.md` 顶部 YAML Frontmatter 读取 `tapd_id` / `repos` / `related_notes`（缺失时再从目录名与正文推断），先 `workitem_ops.py story spec-pull --id <19位> --out <专案目录>/spec.md` 刷新快照，再读取 `spec.md` 与 `plan.md`（历史专案若含其他补充文档，按需兼读）。
    - 本技能只写本地 `tasks.md`，不逐项写 TAPD 评论，也不把任务镜像为 TAPD 任务（多人并行拆工时由 `/a-run` 按需建少量任务）。
 
 2. **编写 `tasks.md`**（套用 `.specify/templates/tasks-template.md`）：
@@ -45,7 +47,7 @@ $ARGUMENTS
        1. 变更文件增量静态检查（业务后端 `ruff check` + `mypy`；核心引擎 `ruff check` + `mypy`；前端 `pnpm lint` + `pnpm typecheck`）；
        2. 复跑关联测试，核对 `collected > 0, passed > 0`（`-k` 表达式须核实真实用例名；涉 LLM 返回内容须执行 ≥ 3 次 Live LLM 验证）；
        3. 检查环境日志（`tilo-backend-app/backend/logs/{env}_{port}/error.log`、`tilo-core-engine/logs/...`、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio`、前端控制台），确认无新增未捕获异常、Traceback 或 500/502；
-       4. TAPD 提测与验收回写：提测评论（任务 N/N、关联提交、验证结果）并流转 `测试中`；验收评论（每条 AC「通过/不通过 + 依据」）并流转 `已实现` 或 `测试不通过`（`infra-tapd-integration-standards.md §6.5`）；
+       4. TAPD 提测与验收回写：提测评论（任务 N/N、关联提交、验证结果）并流转 `测试中`；验收评论（每条 AC「通过/不通过 + 依据」）并流转 `已实现` 或 `测试不通过`（`infra-tapd-integration-standards.md §3`）；
        5. 本地归档：TAPD 为 `已实现` 后，用 `mv` 将专案目录移至 `docs/00-7待办/已完成/`（本地，不进 git）。
    - **二、验收清单 (AC)**：
      - 以 TAPD 需求描述中的验收标准为基线，提炼 **5~12 条** 可客观核验的功能、边界与质量验收标准（实用验证口径，不再写抽象的“需求质量元检查”）；与 TAPD 验收标准不一致时，先改 TAPD 需求描述，不在本地另立口径；

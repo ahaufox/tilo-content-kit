@@ -5,6 +5,8 @@ description: "研发工作会话全周期管理（整合 start-work / task-hando
 
 # 研发工作会话全周期管理 (`work-session`)
 
+> **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
+
 ## 模式路由
 
 - **模式 A：启动工作 (`start-work`)** — 新会话或询问"下一步做什么"时执行；
@@ -20,18 +22,19 @@ description: "研发工作会话全周期管理（整合 start-work / task-hando
    python3 .agents/skills/tapd-ops/scripts/workitem_ops.py local-status --dir docs/00-7待办
    ```
    标出「TAPD 已实现/已修复但本地未归档」「处理人不是自己」两类差异（只读不自动移动）。
-2. **读取个人认领与高优项**：
+2. **读取个人认领、CNB 工单与超期草案**（汇总为 ≤10 行启动看板，格式见 [references/board-and-patrol.md](./references/board-and-patrol.md)）：
    ```bash
    tapd-cli story list workspaceid=45169333 v_status=开发中 with_v_status=1 owner=<TAPD_ACTOR> limit=20
    tapd-cli bug list workspaceid=45169333 status=in_progress current_owner=<TAPD_ACTOR> limit=20
+   python3 .agents/skills/work-session/scripts/notes_stale_check.py --days 14
    ```
-   结合未认领 P0/P1 缺陷、`docs/02-规划/` 及本地 `tasks.md` 未勾选项，输出不超过 10 行的启动报告（当前阶段 / 最高优先级 / 阻塞项 / 推荐行动）。需要运行调试时再探活服务端口（macOS `9xxx` / Linux `8xxx`）。
+   若已配置 `CNB_TOKEN`，可按 `references/board-and-patrol.md` 增量拉取未认领 CNB Issue（缺 Token 自动跳过并注明）。结合 `docs/02-规划/` 与未完成 `tasks.md` 输出三端合一启动看板（当前阶段 / 最高优先级 / 阻塞项 / 超期草案提醒 / 推荐行动）；需要运行调试时再探活端口（macOS `9xxx` / Linux `8xxx`）。
 
 ## 模式 B：待办对账、归档与 TODO 汇总
 
 1. **只读核查**：`workitem_ops.py local-status --dir docs/00-7待办`；对照 `code-review` 与测试确认无残留核心 `TODO`/假绿灯，且 TAPD 验收评论齐全。
 2. **本地归档**：TAPD 已 `已实现` / `已修复` 的专案用普通 `mv` 移至 `docs/00-7待办/已完成/`（本地目录不进 git，禁止 `git mv`）。
-3. **代码 TODO 汇总**：扫描 `TODO:` / `FIXME:`（跳过 `node_modules`、`.git`、`.venv`）及未完成 `tasks.md`，按需输出汇总看板。
+3. **代码 TODO 与 Notes 草案巡检**：扫描 `TODO:` / `FIXME:`（跳过 `node_modules`、`.git`、`.venv`）及未完成 `tasks.md`；同时运行 `notes_stale_check.py --days 14` 提示超 14 天未流转的 `.agents/notes/proposed/` 草案拍板（转 `implemented/` 或 `rejected/`）。
 
 ## 模式 C：结构化交接与日报
 

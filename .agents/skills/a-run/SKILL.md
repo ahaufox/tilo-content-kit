@@ -9,7 +9,7 @@ disable-model-invocation: false
 
 # 实施计划执行 (`/a-run`)
 
-按 `tasks.md` 落地代码、核验 AC、检查环境日志，在 TAPD 回写提测与验收后归档本地专案目录。状态以 TAPD 为准（`.agents/rules/infra-tapd-integration-standards.md §6`），本地文档不进 git（`.agents/rules/docs-linkage.md §2`）。
+按 `tasks.md` 落地代码、核验 AC、检查环境日志，在 TAPD 回写提测与验收后归档本地专案目录。状态以 TAPD 为准（`.agents/rules/infra-tapd-integration-standards.md`），本地文档不进 git（`.agents/rules/docs-and-delivery-standards.md`）。
 
 ## 输入
 

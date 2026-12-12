@@ -135,7 +135,7 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 
 ### 1. 获取 PR 变更
 
-使用 `cnb-pr-diff` 技能获取 PR 的代码变更。
+使用 `cnb-ops` 技能获取 PR 的代码变更。
 
 **需过滤的非代码文件**（不评审）：
 - 依赖锁文件：`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `go.sum`, `Cargo.lock` 等

@@ -9,7 +9,7 @@ disable-model-invocation: false
 
 # 功能规格创建与更新 (`/a-spec`)
 
-需求正文以 TAPD 需求描述（`description`）为准；本地 `spec.md` 只是从 TAPD 拉下来的只读快照，供 `/a-plan`、`/plan-review` 读取。规则见 `.agents/rules/infra-tapd-integration-standards.md §6`、`.agents/rules/docs-linkage.md §2`。
+需求正文以 TAPD 需求描述（`description`）为准；本地 `spec.md` 只是从 TAPD 拉下来的只读快照，供 `/a-plan`、`/plan-review` 读取。规则见 `.agents/rules/infra-tapd-integration-standards.md`、`.agents/rules/docs-and-delivery-standards.md`。
 
 ## 输入
 

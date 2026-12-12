@@ -11,7 +11,7 @@ disable-model-invocation: false
 
 本技能只产出单一 `plan.md`（目标 ≤ 150 行），**不再单独生成** `research.md`、`data-model.md`、`quickstart.md` 或 `contracts/`。
 
-需求正文与进度以 TAPD 为准，`plan.md` 是本地开发细节，不进 git；规则见 `.agents/rules/infra-tapd-integration-standards.md §6`、`.agents/rules/docs-linkage.md §2`。
+需求正文与进度以 TAPD 为准，`plan.md` 是本地开发细节，不进 git；规则见 `.agents/rules/infra-tapd-integration-standards.md`、`.agents/rules/docs-and-delivery-standards.md`。
 
 ## 输入
 

@@ -109,7 +109,7 @@ class PlanReviewItem:
             "recommendation": self.recommendation_raw,
             "resolution": self.resolution_raw,
             "locations": [
-                {"path": p, "line": l} for p, l in self.extracted_locations
+                {"path": p, "line": line} for p, line in self.extracted_locations
             ],
         }
 

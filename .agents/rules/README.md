@@ -2,6 +2,12 @@
 
 This directory contains rules for AI agents.
 
+## Agent 上下文分层
+
+- 根与目录级 `AGENTS.md`：单文件 ≤120 行，只放路由、命令与红线；细节下沉到本目录规则或技能。
+- `.agents/notes/`：长期决策理由与备选，不替代规则；写入规则见 `../notes/AGENTS.md`。
+- 镜像目录（`.claude/`、`.cursor/`、`.kiro/` 等）只读，由 `.agents/` 源文件生成；同步与门禁见 `../AGENTS.md`。
+
 ## Standard Header Format
 
 - **`trigger: always_on`**: 常驻规则，无需 `description` 与 `globs` 字段。
@@ -26,6 +32,7 @@ This directory contains rules for AI agents.
 | **建议 (Recommended)** | 建议 / 推荐 / 应 | 最佳实践，允许 Agent 因地制宜 | 代码风格、命名、文档注释、流程步骤、行数上限、测试策略等非关键项 |
 
 > 修订原则：非关键条款请用“建议/推荐”而非“必须”；删除冗余重复的限制；合并相似条目；**AI 天然不易犯错的常识性条款（语言语法、工具基本用法、常规代码风格）不写入规则**，交给模型常识与技能覆盖；**规则中引用的技能名必须与 `.agents/skills/` 目录实际存在的一致**；保持规则精炼、可操作、不过度束缚 Agent。
+> 新增或调整规则后，按 `../AGENTS.md` 的流程同步镜像并跑 `docs_lint.py`，不要直接编辑镜像目录。
 
 ## Files (Consolidated)
 

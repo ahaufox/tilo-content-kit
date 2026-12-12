@@ -242,7 +242,7 @@ def sync_remote(repo: str) -> Tuple[bool, str]:
     if rc_rev == 0 and count_str:
         parts = count_str.split()
         if len(parts) == 2:
-            ahead, behind = int(parts[0]), int(parts[1])
+            _, behind = int(parts[0]), int(parts[1])
             if behind > 0:
                 # 远端有新提交，使用 autostash 执行 pull --rebase
                 pull_rc, pull_out, pull_err = _run(

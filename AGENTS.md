@@ -18,8 +18,9 @@ pnpm typecheck
 pnpm api:check   # 导出面/API 报告校验
 ```
 
-## 约定
+## 导航与约定
 
+- 源码目录边界、公开 `exports` 映射与 `internal/` 隔离约束见 [src/AGENTS.md](src/AGENTS.md)。
 - 纯 ESM；新增依赖先确认浏览器与服务端双端兼容。
 - 组件样式使用包内 token/CSS 变量，不引入宿主应用样式。
 - 公开 API 变更必须更新 `CHANGELOG.md` 对应版本段落，并执行 `pnpm api:update`。

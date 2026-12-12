@@ -1,59 +1,35 @@
 ---
 trigger: always_on
 ---
+
+# Git 提交、子模块与评审门禁规范
+
 > **Scope (Globs)**: `["*"]`
 
-# Git 提交与用户评审门禁规范
+## 1. 用户评审与提交门禁 (强制)
 
-## 1. 用户评审与提交门禁 (User Review Gate - 强制)
+- **提交与修改解耦**：代码修改、静态检查、测试及日志排查完成后，**严禁未经用户明确授权私自执行 `git commit` 或 `git push`**。
+- **汇报流程**：呈报变更文件列表、修改摘要与真实命令输出凭据，改动保留在本地工作区等待 Review；仅在用户明确指示提交或要求起草提交信息时，方可给出 Conventional Commits 并执行。日常答复不附带建议提交信息。
 
-- **代码修改与版本提交严格解耦**：智能体完成代码修改、Lint/Typecheck 检查、单元测试及环境日志排查后，**严禁未经用户明确授权私自执行 `git commit` 或 `git push`**。
-- **任务完成汇报与 Review 流程**：
-  1. **呈报改动与凭据**：任务完成时，向用户清晰呈报本次变更的文件列表、核心逻辑修改说明以及真实的测试/检查命令输出凭据；
-  2. **保留工作区并等待指示**：所有改动严格保留在本地工作区（未提交状态），静候用户 Review；**仅在用户明确给出提交指示（如“确认提交”、“执行commit”、“允许推送”等）或明确要求起草提交说明时，方可提供 Conventional Commits 提交信息并执行 Commit 与 Push**。日常答复严禁机械附带建议提交信息，杜绝信息噪点。
+## 2. 提交格式与双远端推送
 
-## 2. 提交信息规范 (Conventional Commits)
+- **格式**：`<type>(<scope>): <中文描述>`（或 `<type>: <中文描述>`），严格简体中文、不超过 100 字符；Type：`feat` / `fix` / `docs` / `style` / `refactor` / `perf` / `test` / `chore`。自动化格式化变更独立用 `style`/`chore`，不与 `feat`/`fix` 混交。
+- **推送目标**：`origin` 已配置双 pushurl（GitHub + cnb.cool），执行 `git push origin <branch>` 后需确认两端均同步，任一端失败须修复后重推。
 
-当用户明确确认提交后，提交信息严格遵循以下规范：
+## 3. TAPD 关联门禁（业务提交）
 
-- **格式标准**：`<type>(<scope>): <中文描述>` 或 `<type>: <中文描述>`
-- **强制中文**：描述必须使用中文撰写，简短概括，不超过 100 个字符。
-- **Type 候选词**：`feat` / `fix` / `docs` / `style` / `refactor` / `perf` / `test` / `chore`，语义按 Conventional Commits 标准，不在此重复展开。
-- **格式与特性分离**：自动化代码格式化变更必须使用 `style` 或 `chore`，**禁止**将其与 `feat` 或 `fix` 混合在同一个 Commit 中。
+- 每条业务提交须携带 `--story=<19位>` / `--bug=<19位>` / `--task=<19位>` 与 `--user=<TAPD昵称>`（默认取 `.env` 的 `TAPD_ACTOR`）；小修挂 `--story=1145169333001000108`。禁止页面短 ID。
+- 豁免提交：`chore(submodule|deps|release): ...`、`Merge ...`、`Revert ...`、`revert: ...`。
+- 提交/PR 前运行门禁并确保 `status: ok`：
+  `python3 .agents/skills/cnb-pr-check/scripts/pr_tapd_check.py check-git --base origin/main --head HEAD`
 
-## 3. 推送目标 (Push Targets)
+## 4. Git Submodule 多仓提交流程
 
-经用户确认执行 `git push` 时，必须确保推送到两个远端（GitHub + cnb.cool）：
+经用户确认提交后，按以下顺序执行：
+1. 先进入发生改动的子模块（`tilo-backend-app`、`tilo-core-engine`、`frontend-v2`、`admin-frontend`、`prod-dev-ops`、`sdks/tilo-content-kit`）提交并推送。
+2. 再回到主仓更新子模块指针：`git add <subrepo> && git commit -m "chore(submodule): 对齐子模块最新指针" && git push origin <branch>`。
 
-- `origin` 配置了**两个 pushurl**（GitHub + cnb.cool），日常执行单条命令即可同时覆盖两端：
-  ```bash
-  git push origin <branch>
-  ```
+## 5. 相关技能
 
-当前拓扑（`git remote -v`）：
-- Fetch: GitHub (`git@github.com:ahaufox/law_tech.git`)
-- Push #1: GitHub (`git@github.com:ahaufox/law_tech.git`)
-- Push #2: cnb.cool (`https://cnb.cool/tilo-work/main_tech`)
-
-注意：
-- 推送后用 `git status` / `git log` 确认双远端均已同步。
-- 若推送中途某个远端失败（pushurl 逐个尝试，不会自动回滚），必须修复后重推。
-
-## 4. TAPD 关联门禁（业务提交）
-
-1. **业务提交必须关联工作项**：每条业务提交在 Commit Message 中携带 `--story=<19位story_id>`、`--bug=<19位bug_id>` 或 `--task=<19位task_id>`，并同时携带 `--user=<TAPD昵称>`；多个工作项可写多个关键字。`--user` 默认取 `.env` 中的 `TAPD_ACTOR`。
-   - 未命中建单边界的小改动挂长期「日常小修」需求：`--story=1145169333001000108`，见 `infra-tapd-integration-standards.md §6.4`。
-2. **短 ID 禁止**：只接受 19 位长 ID；页面短编号不得进入 Commit Message。
-3. **豁免提交**：`chore(submodule): ...`、`chore(deps): ...`、`chore(release): ...`、`Merge ...`、`Revert ...`、`revert: ...` 不阻断，但必须在门禁输出中单独计数。
-4. **提交前校验**：在提交或发起 PR 前运行：
-
-```bash
-python3 .agents/skills/cnb-pr-check/scripts/pr_tapd_check.py check-git --base origin/main --head HEAD
-```
-
-`status: ok` 方可提交；短 ID、缺工作项或缺 `--user` 必须先在本地 amend/rebase 修正，不得绕过门禁。
-5. **CI 口径**：PR 阶段必须复用同一脚本检查区间 Commit；`--business-only` 只校验业务代码路径，纯文档、规则与技能提交跳过；运维类豁免规则以脚本实现为准，不在 CI 另写一套白名单。
-
-## 5. 相关技能 (Related Skills)
-
-- **`infra-git-auto-suite`**：Git 自动化套件（commit→PR 全流程）。仅在用户明确确认提交或显式调用该技能时执行。
+- **`infra-git-auto-suite`**：变更分析、分桶原子提交与推送流水线。
+- **`cnb-pr-check`**：Commit / PR 与 TAPD 工作项关联门禁检查。

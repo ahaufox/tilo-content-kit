@@ -226,4 +226,4 @@ python3 .agents/skills/infra-git-auto-suite/execute.py --input '{"buckets": [...
 - **`git-commit-message`**：提交信息中文规范与双远端推送要求。
 - **`global-standards`**：全栈通用准则（严禁大杂烩提交、关注点分离）。
 - **`code-review`**：提交前配合 SSLM（安全/标准/逻辑/可维护性）审查代码质量。
-- **`testing-tdd-skills-standards`**：定向单测与环境解释器路径要求。
+- **`testing-standards`**：定向单测与环境解释器路径要求；合并冲突一律走语义保留并重跑验证后提交。

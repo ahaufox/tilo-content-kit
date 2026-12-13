@@ -34,9 +34,16 @@ PR: <可选: org/repo#number>
 
 - **方案 A**：...（为何放弃）
 - **方案 B（采用）**：...（核心取舍与验证方式）
+
+## Consequences
+
+- 决策生效后的约束、边界与后续动作。
+- 识别信号：`<代码/配置特征>`、`<另一特征>`（**`rejected/` 必填**；其余目录可选，写了也不参与否决匹配）
 ```
 
 *(注：移入 `archived/` 时保留原 `Status` 不改或设为 `implemented`/`rejected`，其余目录 `Status` 必须与所在目录名一致。)*
+
+**`rejected/` 的识别信号行是硬门禁**：`## Consequences` 内必须有一行 `识别信号：…`，用反引号列出「看到什么代码/配置说明又走回已否决路线」（如 `` `MessagesState` ``、`` `pnpm link` ``）。该行是 `plan_audit_guard.py` 唯一机器读取的否决词表，也是 `docs_lint.py` 的 `AGENT_NOTE_REJECT_SIGNAL_MISSING` / `AGENT_NOTE_REJECT_SIGNAL_EMPTY` 校验对象——缺失或只写「无」「待补」会直接判定门禁失败；不要把合规替代方案写进这行，会让 `/a-plan` 告警失真。
 
 ## 3. 写入与校验流程
 

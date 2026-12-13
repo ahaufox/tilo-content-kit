@@ -208,15 +208,9 @@ curl -X POST \
   -d '{"body": "**评审结果**: 通过\\n\\n代码质量良好，未发现明显问题。"}'
 ```
 
-## Execution Script (执行脚本)
+## 执行方式
 
-为消除执行过程中的不确定性，请始终通过以下脚本执行此 skill：
-- **入口**: `.agents/skills/code-review/execute.py`
-- **调用示例**:
-  ```bash
-  python3 .agents/skills/code-review/execute.py --input '{"key": "value"}'
-  ```
-- **输出格式**: 标准化的 JSON 结果，包含 `status`, `message`, `data` 字段。
+本技能为**纯提示词技能**，没有执行脚本：直接按上文流程操作，不要尝试调用 `execute.py`（不存在）。
 
 ## 思维链引导
 

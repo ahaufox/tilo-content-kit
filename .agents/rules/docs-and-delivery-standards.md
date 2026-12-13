@@ -10,7 +10,7 @@ globs: "docs/**/*, */docs/**/*, AGENTS.md, */AGENTS.md, .agents/**/*"
 
 ## 1. 多仓文档落位与开放仓安全
 
-- **三问落位**：单仓内部实现 → `<subrepo>/docs/{adr,architecture,operations}/`；跨 ≥2 仓协议/台账 → 提供方 `contracts/openapi-*.json` + 主仓 `docs/08-跨仓协同/` + 只读投影 `<subrepo>/docs/contracts-ref/`；全业务线共享规范/PRD → 主仓 `docs/` 或 `.agents/rules/`。
+- **三问落位**：单仓内部实现 → `<subrepo>/docs/{architecture,operations}/`，长期决策（why）统一沉淀至主仓 `.agents/notes/`；跨 ≥2 仓协议/台账 → 提供方 `contracts/openapi-*.json` + 主仓 `docs/08-跨仓协同/` + 只读投影 `<subrepo>/docs/contracts-ref/`；全业务线共享规范/PRD → 主仓 `docs/` 或 `.agents/rules/`。
 - **本地专案（不进 git）**：`docs/00-7待办/` 与子仓 `docs/00-待办/` 已 gitignore，平铺 `story-<7位>-主题/`；`spec.md` 为 TAPD 只读快照，完成后普通 `mv` 至 `已完成/`，需求状态以 TAPD 为准。
 - **开放协作仓脱敏**：`tilo-backend-app`、`frontend-v2`、`admin-frontend`、`sdks/tilo-content-kit` 禁含 API Key、RFC1918 内网 IP、硬编码 `X-Internal-Token` 与私有 Prompt 路径（门禁 `docs_lint.py --check-sensitive`）。
 

@@ -333,7 +333,14 @@ _ASCII_SEPARATORS = frozenset("._-/:=")
 
 
 def _clean_term(raw: str) -> str:
-    """归一化单个候选词：去掉首尾标点、赋值尾巴、路径通配后缀与引号。"""
+    """归一化单个候选词：去掉首尾标点、赋值尾巴、路径通配后缀与引号。
+
+    Args:
+        raw: 原始候选词片段。
+
+    Returns:
+        str: 归一化后的小写词。
+    """
     token = raw.strip().strip("`\"'“”「」『』()（）[]【】").strip()
     token = token.rstrip("*").rstrip("/").rstrip(".").rstrip("=").strip()
     token = re.sub(r"\s+", " ", token)
@@ -341,6 +348,14 @@ def _clean_term(raw: str) -> str:
 
 
 def _is_weak_ascii(token: str) -> bool:
+    """判断 ASCII 词是否过弱，易造成误命中。
+
+    Args:
+        token: 待判断的词。
+
+    Returns:
+        bool: 不含分隔符、无空格且长度小于阈值时返回 True。
+    """
     if not token.isascii():
         return False
     if any(ch in _ASCII_SEPARATORS for ch in token) or " " in token:
@@ -349,7 +364,14 @@ def _is_weak_ascii(token: str) -> bool:
 
 
 def _compact(text: str) -> str:
-    """去掉空白与强调符，用于「同一术语不同写法」的宽松比对。"""
+    """去掉空白与强调符，用于「同一术语不同写法」的宽松比对。
+
+    Args:
+        text: 待紧凑化的文本。
+
+    Returns:
+        str: 移除空白与强调符后的小写文本。
+    """
     return re.sub(r"[\s`*「」『』]", "", text.lower())
 
 
@@ -360,11 +382,27 @@ def _extract_note_terms(note: Path, title: str, text: str) -> List[str]:
       1. `识别信号：…` 行（`## Consequences` 中显式声明的检测特征）；
       2. 文件名主题（`YYYY-MM-DD-<中文主题>.md` 的主题部分），代表被否决的做法本身。
     无识别信号行时才回退到标题，保证老笔记仍可被扫描。
+
+    Args:
+        note: rejected 笔记文件路径，用于取文件名主题。
+        title: 笔记标题。
+        text: 笔记全文。
+
+    Returns:
+        List[str]: 去重后的候选关键词列表。
     """
     candidates: List[str] = []
     seen_terms: set[str] = set()
 
     def _add(raw_token: str) -> None:
+        """清洗并把单个候选词加入去重结果集，过滤过短或弱信号词。
+
+        Args:
+            raw_token: 原始候选词片段。
+
+        Returns:
+            None: 无返回值；副作用为向闭包内 candidates 追加合规词。
+        """
         token = _clean_term(raw_token)
         if not token or token in _NOTE_STOPWORDS or token in seen_terms:
             return
@@ -409,7 +447,14 @@ _FALLBACK_REJECT_LINE_RE = re.compile(r"否决|rejected|反例|禁止这样|不�
 
 
 def _fallback_chunks(text: str) -> List[str]:
-    """老笔记回退取材：Problem 段全文 + 任意显式标注「否决」的行（跳过正向结论段）。"""
+    """老笔记回退取材：Problem 段全文 + 任意显式标注「否决」的行（跳过正向结论段）。
+
+    Args:
+        text: 笔记全文。
+
+    Returns:
+        List[str]: 取材片段列表。
+    """
     chunks: List[str] = []
     matches = list(_FALLBACK_SECTION_RE.finditer(text))
     for idx, match in enumerate(matches):
@@ -426,7 +471,15 @@ def _fallback_chunks(text: str) -> List[str]:
 
 
 def scan_rejected_notes_hints(all_content: str, repo_root: Path) -> List[Dict[str, Any]]:
-    """只读扫描 .agents/notes/rejected/，提示方案是否触及历史已否决思路（不阻断）。"""
+    """只读扫描 .agents/notes/rejected/，提示方案是否触及历史已否决思路（不阻断）。
+
+    Args:
+        all_content: 待检查的方案全文。
+        repo_root: 仓库根目录，用于定位 .agents/notes/rejected/。
+
+    Returns:
+        List[Dict[str, Any]]: 命中的历史否决提示列表；目录缺失或无命中时为空列表。
+    """
     rejected_dir = repo_root / ".agents" / "notes" / "rejected"
     if not rejected_dir.is_dir() or not all_content.strip():
         return []

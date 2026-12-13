@@ -1,8 +1,6 @@
 ---
 name: tdd
 description: "TDD 驱动开发工作流 / Test-Driven Development Workflow (Red-Green-Refactor)。适用于每个编码任务。执行严格的 TDD 工作流：搜索与调研理解当前状态→澄清并确认需求→编写实施方案文档→验证 API/技术假设→测试驱动分步实现。适用场景：任何编码任务开始时（推荐默认加载）、修复 Bug 时确保有回归测试覆盖、新功能开发时遵循测试先行、重构时确保行为不改变。关键词：TDD/测试驱动开发/Red-Green-Refactor/单元测试/测试先行/增量开发/test-driven development/red-green-refactor/test-first/incremental dev/unit test。"
-metadata:
-  short-description: 默认开启的 TDD 工作流 + 需求纪律（纯文档/修 Bug 场景可跳过）。
 ---
 
 # TDD 驱动开发工作流 (tdd)

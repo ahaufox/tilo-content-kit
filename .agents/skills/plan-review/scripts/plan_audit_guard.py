@@ -300,6 +300,11 @@ _NOTE_STOPWORDS = frozenset({
     "considered", "tapd", "http", "https", "none", "true", "false", "todo",
     "this", "that", "with", "from", "into", "when", "then", "also", "only",
     "must", "should", "will", "have", "been", "were", "what", "which",
+    # 泛化工程词（出现在合规做法里，不能当作「已否决」信号）
+    "home", "fact", "import", "update", "json", "prompt", "prompts", "confirm",
+    "dry-run", "dryrun", "pydantic", "openapi", "model_dump", "snake", "camel",
+    "langgraph", "scopedstate", "workflowregistry", "zero-db", "engine_bridge",
+    "schema", "schemas", "readme", "file:", "link:", "001-", "099-",
     # 中文模板/高频泛化停用词
     "方案", "问题", "原因", "背景", "结论", "说明", "建议", "需要", "通过",
     "使用", "进行", "实现", "支持", "避免", "禁止", "严禁", "不再", "是否",
@@ -316,41 +321,108 @@ _ZH_SPLIT_RE = re.compile(
     r"(?:在|的|了|与|和|及|或|对|把|被|向|从|到|中|内|外|上|下|不|未|无|只|都|再|均|也|按|按需|基于|关于|用于)"
 )
 
+# rejected 笔记里唯一机器可读的否决信号行（`## Consequences` 内的「识别信号：…」）
+_SIGNAL_LINE_RE = re.compile(r"^\s*[-*]?\s*识别信号\s*[:：]\s*(.+)$", re.MULTILINE)
+# 从识别信号行里取工程术语：反引号片段 + 含分隔符或足够长的 ASCII 词
+_SIGNAL_CODE_RE = re.compile(r"`([^`\n]{2,60})`")
+_SIGNAL_ASCII_RE = re.compile(r"(?<![\w/.-])([A-Za-z][\w./-]{3,})(?![\w/.-])")
+
+# 抽取时的最小信息量门槛：ASCII 词要么够长，要么带工程分隔符，否则极易误命中
+_ASCII_WEAK_MAX_LEN = 6
+_ASCII_SEPARATORS = frozenset("._-/:=")
+
+
+def _clean_term(raw: str) -> str:
+    """归一化单个候选词：去掉首尾标点、赋值尾巴、路径通配后缀与引号。"""
+    token = raw.strip().strip("`\"'“”「」『』()（）[]【】").strip()
+    token = token.rstrip("*").rstrip("/").rstrip(".").rstrip("=").strip()
+    token = re.sub(r"\s+", " ", token)
+    return token.strip().lower()
+
+
+def _is_weak_ascii(token: str) -> bool:
+    if not token.isascii():
+        return False
+    if any(ch in _ASCII_SEPARATORS for ch in token) or " " in token:
+        return False
+    return len(token) < _ASCII_WEAK_MAX_LEN
+
+
+def _compact(text: str) -> str:
+    """去掉空白与强调符，用于「同一术语不同写法」的宽松比对。"""
+    return re.sub(r"[\s`*「」『』]", "", text.lower())
+
 
 def _extract_note_terms(note: Path, title: str, text: str) -> List[str]:
-    """从 rejected 笔记中提取中英双语领域关键词，并过滤停用词。"""
+    """从 rejected 笔记中提取「已否决做法」的关键词。
+
+    只认两处来源，避免把 `## Consequences` 里的合规结论当成否决信号：
+      1. `识别信号：…` 行（`## Consequences` 中显式声明的检测特征）；
+      2. 文件名主题（`YYYY-MM-DD-<中文主题>.md` 的主题部分），代表被否决的做法本身。
+    无识别信号行时才回退到标题，保证老笔记仍可被扫描。
+    """
     candidates: List[str] = []
     seen_terms: set[str] = set()
 
     def _add(raw_token: str) -> None:
-        token = raw_token.strip("._-/").lower()
+        token = _clean_term(raw_token)
+        if not token or token in _NOTE_STOPWORDS or token in seen_terms:
+            return
         has_zh = bool(re.search(r"[\u4e00-\u9fff]", token))
-        min_len = 2 if has_zh else 4
-        if len(token) < min_len or (has_zh and len(token) > 12):
-            return
-        if token in _NOTE_STOPWORDS or token in seen_terms:
-            return
+        if has_zh:
+            if len(token) < 2 or len(token) > 24:
+                return
+        else:
+            if len(token) < 4 or _is_weak_ascii(token):
+                return
         seen_terms.add(token)
         candidates.append(token)
 
-    slug_body = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", note.stem)
-    for raw in slug_body.split("-") + re.findall(r"\b[A-Za-z_][A-Za-z0-9_./-]{3,}\b", text):
-        _add(raw)
+    for signal_line in _SIGNAL_LINE_RE.findall(text):
+        for span in _SIGNAL_CODE_RE.findall(signal_line):
+            _add(span)
+        for token in _SIGNAL_ASCII_RE.findall(_SIGNAL_CODE_RE.sub(" ", signal_line)):
+            _add(token)
 
-    # 提取反引号包裹的工程术语与各级标题中的中文领域片段
-    heading_lines = [title] + re.findall(r"^#{1,3}\s+(.+)$", text, re.MULTILINE)
-    code_spans = re.findall(r"`([^`\n]{2,32})`", text)
-    for chunk in heading_lines + code_spans:
-        chunk_clean = re.sub(r"^Agent Note:\s*", "", chunk).strip()
-        if re.fullmatch(r"[A-Za-z0-9_./-]+", chunk_clean):
-            _add(chunk_clean)
-            continue
-        for seg in _ZH_SPLIT_RE.split(chunk_clean):
-            seg_s = seg.strip()
-            if seg_s and re.search(r"[\u4e00-\u9fff]", seg_s):
-                _add(seg_s)
+    # 文件名主题：被否决做法的最小完整表述，作为弱信号兜底
+    slug_body = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", note.stem)
+    _add(slug_body)
+
+    if not _SIGNAL_LINE_RE.search(text):
+        # 老笔记无识别信号行：退回「标题 + Problem 段 + 显式否决条目」，跳过 Consequences 等正向段
+        for chunk in [title] + _fallback_chunks(text):
+            cleaned = re.sub(r"^Agent Note:\s*", "", chunk).strip()
+            for span in _SIGNAL_CODE_RE.findall(cleaned):
+                _add(span)
+            for token in _SIGNAL_ASCII_RE.findall(_SIGNAL_CODE_RE.sub(" ", cleaned)):
+                _add(token)
+            for seg in _ZH_SPLIT_RE.split(cleaned):
+                if seg.strip() and re.search(r"[\u4e00-\u9fff]", seg):
+                    _add(seg)
 
     return candidates
+
+
+_FALLBACK_SECTION_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
+_FALLBACK_KEEP_HEADING_RE = re.compile(r"problem|问题|原因|背景", re.IGNORECASE)
+_FALLBACK_REJECT_LINE_RE = re.compile(r"否决|rejected|反例|禁止这样|不可取", re.IGNORECASE)
+
+
+def _fallback_chunks(text: str) -> List[str]:
+    """老笔记回退取材：Problem 段全文 + 任意显式标注「否决」的行（跳过正向结论段）。"""
+    chunks: List[str] = []
+    matches = list(_FALLBACK_SECTION_RE.finditer(text))
+    for idx, match in enumerate(matches):
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+        body = text[match.end():end]
+        if _FALLBACK_KEEP_HEADING_RE.search(match.group(1)):
+            chunks.append(body)
+        else:
+            chunks.extend(
+                line for line in body.splitlines()
+                if _FALLBACK_REJECT_LINE_RE.search(line) and "采用" not in line
+            )
+    return chunks
 
 
 def scan_rejected_notes_hints(all_content: str, repo_root: Path) -> List[Dict[str, Any]]:
@@ -359,6 +431,7 @@ def scan_rejected_notes_hints(all_content: str, repo_root: Path) -> List[Dict[st
     if not rejected_dir.is_dir() or not all_content.strip():
         return []
     lowered_plan = all_content.lower()
+    compact_plan = _compact(all_content)
     hints: List[Dict[str, Any]] = []
     for note in sorted(rejected_dir.glob("*.md")):
         if note.name in {"README.md", "AGENTS.md"}:
@@ -367,7 +440,8 @@ def scan_rejected_notes_hints(all_content: str, repo_root: Path) -> List[Dict[st
         title_match = re.search(r"^#\s+Agent Note:\s*(.+)$", text, re.MULTILINE)
         title = title_match.group(1).strip() if title_match else note.stem
         candidates = _extract_note_terms(note, title, text)
-        matched = [t for t in candidates if t in lowered_plan]
+        # 术语在正文里可能带空格/反引号差异（`业务后端直连本地 Agent` vs 文件名写法），故做一次紧凑比对
+        matched = [t for t in candidates if t in lowered_plan or (_compact(t) and _compact(t) in compact_plan)]
         explicit_ref = note.name.lower() in lowered_plan
         if explicit_ref or len(matched) >= 2:
             rel_note = str(note.relative_to(repo_root) if note.is_relative_to(repo_root) else note)

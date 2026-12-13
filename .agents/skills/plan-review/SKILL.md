@@ -1,14 +1,6 @@
 ---
 name: plan-review
 description: "方案审查与核销整改二合一技能：审查模式（plan-review）前置运行静态审计与死链探测并输出「问题/证据/调整建议」三要素清单；整改模式（原 plan-update）核实报告问题真伪，未执行时修订 plan.md/tasks.md 或 TAPD 需求，已执行时直接修复代码与测试并同步核销报告。"
-allowed-tools:
-  - Read
-  - Grep
-  - Glob
-  - Bash
-  - AskUserQuestion
-  - Write
-  - Edit
 ---
 
 # 方案审查与核销整改专家 (`plan-review`)

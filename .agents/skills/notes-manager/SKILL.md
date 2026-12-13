@@ -16,7 +16,7 @@ description: "Agent 决策与工程教训沉淀技能（替代原 memory-manager
 
 ## 2. 强制文件格式（受 `docs_lint.py` 门禁校验）
 
-文件命名：`YYYY-MM-DD-<kebab-case-topic>.md`，内容必须包含：
+文件命名：`YYYY-MM-DD-<中文主题>.md`（日期前缀用于排序，主题必须中文；`Agent`、`SSE`、`API` 等专有名词可保留英文；`README.md` / `AGENTS.md` 例外），内容必须包含：
 
 ```markdown
 # Agent Note: <简明中文或英文标题>

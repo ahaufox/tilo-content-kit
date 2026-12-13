@@ -26,6 +26,7 @@ globs: "*"
 ## 3. 核心负向清单
 
 - 禁止 `except:` / `except Exception: pass`、API URI 动词、前端仅 `console` 吞错、静态 `node_matcher`、隐式 `ContextVar` 读取属主。
+- Docstring 与实现不一致按缺陷处理：公开函数缺 `Args` / `Returns`、参数条只复述参数名、`Returns` 不写类型与结构、`Raises: Exception`、签名变更未同步。
 - 涉及 LLM 输出的修复须核对 Live LLM ≥ 3 次运行凭据。
 
 ## 4. 相关技能

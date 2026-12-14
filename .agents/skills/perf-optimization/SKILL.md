@@ -29,6 +29,7 @@ description: 性能优化工作流 / Measurement-Driven Performance Optimization
 - 运行全部单元测试确保逻辑正确
 - 使用与基线完全相同的工具和数据重新测量
 - 报告明确的优化比例
+- **汇报口径**：只列瓶颈、改法与实测对比；已达标指标不罗列。
 
 ## 核心规则
 

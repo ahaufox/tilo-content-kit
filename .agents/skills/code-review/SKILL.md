@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (SSLM) + Security Guard。基于 SSLM(Security/Standards/Logic/Maintainability)四维框架，内置安全专项加强模式可深度检测密钥泄露(API Key/Token/密码)、SQL注入、命令注入、路径遍历、越权访问(IDOR/RBAC突破)、敏感信息硬编码等安全问题。适用场景：提交代码前安全/规范/逻辑/可维护性全面审查、CI 代码质量门禁、PR 审查、密钥泄露扫描、API 权限校验审计。关键词：代码审查/Code Review/SSLM/安全审计/密钥检测/SQL注入/越权/PR审查/安全扫描/security review/code injection/IDOR/secret detection/vulnerability scan/best practices/code quality。"
+description: "全栈代码审查 + 安全专项扫描 + 性能与精简加固 / Full-stack Code Review (SSLM+P) + Security Guard。基于 SSLM+P(Security/Standards/Logic/Maintainability/Performance)五维框架，内置安全专项加强模式深度检测密钥泄露(API Key/Token/密码)、SQL注入、命令注入、路径遍历、越权访问(IDOR/RBAC突破)、敏感信息硬编码等安全问题；同时强制审性能(N+1、缺索引、循环内 IO、无分页、重复请求)与冗余(死代码、重复逻辑、过度抽象、空壳校验)，要求在提安全壁垒的同时净删冗余。输出必须结论先行、一针见血。适用场景：提交前安全/规范/逻辑/可维护性/性能/精简度全面审查、CI 质量门禁、PR 审查、密钥泄露扫描、API 权限审计、提速与去冗余改造评审。关键词：代码审查/Code Review/SSLM/性能优化/提速/精简代码/去冗余/死代码/安全审计/密钥检测/SQL注入/越权/PR审查/安全扫描/security review/performance/code injection/IDOR/secret detection/vulnerability scan/best practices/code quality。"
 ---
 
 # code-review 技能规范
@@ -12,12 +12,17 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 1. **严格禁止**在未经验证的情况下删除核心业务逻辑或约束。
 2. **严格禁止**输出与该技能目标无关的代码。
 3. **必须**保证输出内容符合系统设定的高可用与安全性标准。
+4. **必须**同时给出「安全加固」与「去冗余」两类结论：加防护只加在最有效的单点，禁止用重复校验冒充严谨；发现冗余（死代码、重复逻辑、过度抽象、无收益包装）必须列为必改项。
+5. **必须**按性能视角审查：慢在哪、量级多大、改法是什么、如何实测，禁止无数据支撑的"感觉更快"。
+6. **输出铁律**：结论先行、每条问题一句问题一句改法、不复述代码、不写客套与总结式收尾。
+7. **取舍铁律**：精简不得压缩可读性与可维护性；安全一票否决项（密钥、注入、越权）不得以"精简"为由降级。
 
 ## 何时使用
 - **待办专案与方案架构深度同行评审**（在动手编码实施前进行架构防腐、契约核验与准入把关）。
 - **代码提交前**（如 Git 自动化提交流程触发）。
 - **合并请求（PR）审查**。
 - **复杂功能模块开发或重构完成后的质量验收**。
+- **性能优化与精简重构**（提速改造、去冗余、存量代码瘦身前的评审）。
 
 ## 审查模式双轨分流与执行规范
 
@@ -35,7 +40,7 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
    - 维度 2：安全与健壮性 (Security & Safety, 满分 10)
    - 维度 3：技术可行性与架构防腐 (Architecture & Anti-Corruption, 满分 10)
    - 维度 4：实现逻辑与状态机 (Logic & State Machine, 满分 10)
-   - 维度 5：用户体验与可维护性 (Maintainability & UX, 满分 10)
+   - 维度 5：可维护性、精简度与性能 (Maintainability, Slimness & Performance, 满分 10)
    - 维度 6：落地操作性与验证闭环 (Operability & Verification, 满分 10)
    - **准入判定准则**：
      - **APPROVED (≥52分)**：准入实施，按计划进入编码阶段。
@@ -56,12 +61,40 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 - **前端**: `npm run lint` + `npm run build`（frontend-v2 / admin-frontend）。
 - **负向约束**: **严禁在静态检查失败或未执行的情况下判定审查通过。**
 
-#### 2. SSLM 四维审查框架
-在本地静态检查通过的基础上，依次进行以下四维深度审查：
-- **S1 (安全与健壮 Security & Safety)**: 检查敏感信息硬编码、SQL 注入风险、写操作鉴权注入 (`current_user`)、资源复用及完整异常捕获。
+#### 2. SSLM+P 五维审查框架
+在本地静态检查通过的基础上，依次进行以下五维深度审查：
+- **S1 (安全与健壮 Security & Safety)**: 检查敏感信息硬编码、SQL 注入风险、写操作鉴权注入 (`current_user`)、资源复用及完整异常捕获。同一资源只保留最靠近数据层的一道有效鉴权，重复鉴权/重复字段校验/双层脱敏一律判冗余。
 - **S2 (规范与契约 Standards & Contracts)**: 检查 RESTful 路径规范（严禁动词）、`UnifiedResponse` 响应封装、Alembic 数据库迁移规范及前后台 Design Token 引用规范。
 - **L (逻辑与正确性 Logic & Correctness)**: 检查业务边界条件、软删除过滤、事务回滚一致性、Python 异步并发安全及前端深层数据可选链防护 (`?.`)。
-- **M (可维护性 Maintainability)**: 检查函数职责单一性、命名规范、重复代码抽离及 PEP 257 文档字符串的完整性；薄适配层、工具注册表与门面文件（如 `adapters.py`、`*facade.py`）不设 `≤ 100 行` 物理行数上限，只看是否零重复业务逻辑与 Schema，避免为凑行数机械拆分。
+- **M (可维护性与精简 Maintainability & Slimness)**: 检查函数职责单一性、命名规范、重复代码抽离及 PEP 257 文档字符串的完整性；薄适配层、工具注册表与门面文件（如 `adapters.py`、`*facade.py`）不设 `≤ 100 行` 物理行数上限，只看是否零重复业务逻辑与 Schema，避免为凑行数机械拆分。**去冗余必查**：死代码与注释掉的旧实现、未使用的导入/依赖/配置、一次性包装函数与只被调用一次的中间层、重复的 DTO↔Schema↔Entity 转换、全捕获 try/except 与无意义判空兜底、为"显得严谨"叠加的空壳校验层。
+- **P (性能与速度 Performance)**: 查 N+1 查询、缺失索引与全表扫描、循环内 IO/RPC、无分页或无上限查询、重复计算与重复请求、同步阻塞调用、本可并行的串行批处理、前端重复渲染与冗余依赖。**必须给出量级（行数/次数/延迟）与实测方式**，禁止无数据支撑的"感觉更快"；引入索引、缓存、异步化必须同时给出失效策略，否则不得通过。深挖与压测交给 `perf-optimization` 技能。
+
+**净行数原则**：同一 PR 内优先「删除 ≥ 新增」；"顺手重构"必须在评审结论中单独列明，禁止夹带无关改动。
+
+**报告口径（只写问题与阻断，通过项不出现）**：五维审查只输出 `⚠ 问题` / `❌ 阻断`，通过的维度一律不写——不打 ✅ 标记、不写"其余通过"、不做全绿汇总、不逐维铺开。
+- 每条固定三段：`文件:行` → 一句问题（是什么 + 后果） → 一句改法。
+- 全部通过时只留一句 `结论：通过（无阻断 / 无问题）`，不罗列审查过的维度。
+- 禁止为"显得全面"重复陈述代码、复述已检查项、罗列无风险项。
+
+## 精简 · 性能 · 加固 执行铁律
+
+### 1. 精简（净删优先）
+- **必删**：死代码、注释掉的旧实现、未使用导入/依赖/配置、调试日志（`print` / `console.log`）、一次性包装函数、同义再封装的 util、重复的 DTO↔Schema↔Entity 转换。
+- **必合并**：多处复制的同一逻辑、同参数不同名的函数、重复的异常处理块 → 收敛到一处，调用点直接落到实现。
+- **不得删**：薄适配层/门面/注册表（无重复业务逻辑即保留）、可测性注入点、明确的业务护栏。
+- **判定口径**：删掉后行为确定不变才删；不能 100% 确认，只列建议并给出验证方式，禁止擅自删除。
+
+### 2. 性能（先证后改）
+- **顺序**：先定位热点（`EXPLAIN`、计时、profiler 数据），再给改法；无数据支撑的热点判断不成立。
+- **必修**：N+1（循环内 ORM 查询）、高频过滤/排序缺索引、无分页列表、循环内网络调用、重复请求同一接口、异步路径上的同步阻塞。
+- **加成**：批量查询/写入、缓存（必须带 TTL 与失效路径）、可并行 `gather`、前端 `memo` 与按需加载、依赖瘦身。
+- **每条结论必备四要素**：现状量级 → 改法 → 预期收益 → 验证方式。
+
+### 3. 安全加固（提高壁垒，同时去冗余）
+- **一道有效防护 > 三道形式校验**：同一资源只保留数据层或中间件的一处鉴权；同一字段只在入口校验一次。
+- **加固必有落点**：密钥入环境变量/密钥管理、参数化查询、命令数组传参、路径白名单规范化、越权校验绑定 `current_user` 与资源归属（`require_case_access`）、日志脱敏。
+- **禁止伪加固**：多套一层 `try/except`、多判一次空、多写一层无逻辑封装来冒充安全——一律判冗余并计入必改项。
+- **一票否决**：密钥泄露、注入、越权、弱加密发现即阻断，不因改动量大或精简要求放行。
 
 ## 代码定位与结构探索规范
 
@@ -89,8 +122,19 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 ### 若审查对象为代码实现/Git Diff/PR：
 1. **本地静态检查**: 对变更文件执行 lint / typecheck（见「1. 本地静态检查」），失败则输出修复建议并要求重试。
 2. **差异扫描 (Diff Analysis)**: 读取暂存区或指定分支的变更差异。
-3. **SSLM 审查**: 对比上述四维标准逐文件检查。
+3. **SSLM+P 审查**: 对比上述五维标准逐文件检查（含精简与性能）。
 4. **输出结论**: 按标准格式输出审查报告（明确结论：通过 / 需修改 / 拒绝），并列出具体的阻断、重要和建议事项。
+
+---
+
+## 输出规范（精炼 · 一针见血）
+
+1. **首行给判定**：`结论：通过 / 需修改 / 拒绝`，紧跟计数（如 `阻断 2 / 重要 3`），不铺垫背景。
+2. **一条问题三行内**：`文件:行` → 一句问题（是什么 + 后果） → 一句改法（怎么改）。不解释来龙去脉，不复述 diff。
+3. **禁写**：评审流程说明、"综上/希望对你有帮助"式收尾、"可能/建议关注/值得注意"等模糊词；无风险项不凑数，低价值建议合并为一行。
+4. **排序**：阻断（安全/崩溃/数据错误）→ 重要（性能/冗余）→ 建议；同类合并，编号连续。
+5. **能用数字就用数字**：行数、次数、延迟、影响范围。禁止"性能较差""代码较乱"这类无量化评价。
+6. **思考不外露**：内部推导留在 `<thought>`，最终回复只给结论与改法。
 
 ---
 
@@ -131,82 +175,7 @@ description: "全栈代码审查 + 安全专项扫描 / Full-stack Code Review (
 
 ## CNB PR 行级评审（CNB Review API）
 
-（合并自原 `cnb-code-review` 技能）在 CNB 平台对 PR 变更做行级评审并回写评审意见时使用。
-
-### 1. 获取 PR 变更
-
-使用 `cnb-ops` 技能获取 PR 的代码变更。
-
-**需过滤的非代码文件**（不评审）：
-- 依赖锁文件：`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `go.sum`, `Cargo.lock` 等
-- 图片/字体/二进制/压缩文件：`*.png`、`*.woff`、`*.exe`、`*.zip`、`*.min.js`、`*.map` 等
-- 构建产物目录：`dist/`, `build/`, `out/`, `target/`, `.next/`；依赖目录：`node_modules/`, `vendor/`, `.venv/`
-
-**文件限制**：最多评审 30 个文件；diff 最大 100000 字符（超出则截断）。
-
-### 2. 分析代码
-
-- **只评审新增代码**（diff 中 `+` 开头的行，不含 `+++` 文件头）；禁止评审删除/上下文/未修改代码。
-- 忽略 EOF 换行符、行尾空格、缩进风格（应由 linter 处理）。
-- 当 diff 上下文不足以理解代码时，使用 Read 工具读取源文件确认准确行号。
-
-### 3. 输出评审结果（JSON）
-
-```json
-{
-  "status": "passed | needs_modification | critical",
-  "issues": [
-    {
-      "severity": "critical | warning | info",
-      "file": "文件路径",
-      "start_line": 起始行号,
-      "end_line": 结束行号,
-      "problem": "问题：描述问题",
-      "suggestion": "建议：修复建议"
-    }
-  ]
-}
-```
-
-- `status`: `passed` 通过 / `needs_modification` 需要修改 / `critical` 存在严重问题
-- `severity`: `critical` 严重（安全漏洞、崩溃 Bug）/ `warning` 警告 / `info` 建议
-- `start_line`/`end_line` 对应 **diff 新文件行号（右侧）**，务必通过读取源文件确认
-- 无问题时 `issues` 为空数组 `[]`
-
-### 4. 发送评审评论
-
-API 基础地址从 `CNB_API_ENDPOINT` 获取（默认 `https://api.cnb.cool`），仓库名从 `CNB_REPO_SLUG`，PR 编号从 `CNB_PULL_REQUEST_IID`。
-
-**有问题时**（PostPullReview 行级评论，最多 10 条，优先严重程度高的）：
-
-```bash
-curl -X POST \
-  "${CNB_API_ENDPOINT:-https://api.cnb.cool}/${CNB_REPO_SLUG}/-/pulls/${CNB_PULL_REQUEST_IID}/reviews" \
-  -H "Accept: application/vnd.cnb.api+json" \
-  -H "Authorization: Bearer $CNB_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-  "body": "**评审结果**: 需要修改",
-  "event": "comment",
-  "comments": [
-    {"body": "问题: ...\\n建议: ...", "path": "文件路径",
-     "start_line": 起始行号, "start_side": "right",
-     "end_line": 结束行号, "end_side": "right",
-     "subject_type": "line"}
-  ]
-}'
-```
-
-**无问题时**（PostPullComment 总结评论）：
-
-```bash
-curl -X POST \
-  "${CNB_API_ENDPOINT:-https://api.cnb.cool}/${CNB_REPO_SLUG}/-/pulls/${CNB_PULL_REQUEST_IID}/comments" \
-  -H "Accept: application/vnd.cnb.api+json" \
-  -H "Authorization: Bearer $CNB_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"body": "**评审结果**: 通过\\n\\n代码质量良好，未发现明显问题。"}'
-```
+对 CNB PR 做行级评审并回写意见时，按 [references/cnb-pr-review.md](references/cnb-pr-review.md) 执行：`cnb-ops` 取 diff（≤30 文件、≤100k 字符）→ 仅评审新增行 → JSON 输出（`problem`/`suggestion` 各一句，≤60/80 字）→ `reviews` / `comments` 接口回写；无问题时 `issues: []`，评论一句话收口。
 
 ## 执行方式
 
@@ -214,4 +183,4 @@ curl -X POST \
 
 ## 思维链引导
 
-在执行复杂步骤、架构设计或遇到歧义时，必须通过 `<thought>` 标签显式输出你的思考过程和逻辑推导，然后再输出最终行动或代码方案。
+在执行复杂步骤、架构设计或遇到歧义时，先通过 `<thought>` 标签内部完成推理，再输出最终结论或方案；`<thought>` 内容不得出现在给用户的最终回复中。

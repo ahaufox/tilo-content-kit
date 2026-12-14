@@ -12,6 +12,7 @@ globs: "*"
 ## 1. SSLM 静态与依赖审查门禁
 
 审查通过前必须在本地真实跑通增量静态检查（未运行不得判定通过）：
+> **汇报口径**：只列问题与阻断（`文件:行` + 一句问题 + 一句改法），通过项不写、不打 ✅、不做全绿清单。
 - **后端**：`ruff check <files>`、`mypy <files> --config-file mypy.ini`、`pytest <test_file> -v`
 - **前端**：`pnpm lint`、`pnpm typecheck`
 - **TAPD 提交门禁**：PR 前运行 `python3 .agents/skills/cnb-pr-check/scripts/pr_tapd_check.py check-git --base origin/main --head HEAD` 确认无 `status: error`。

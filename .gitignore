@@ -19,6 +19,3 @@ dist/
 
 
 *.pyc
-
-# 本地开发文档不进 git（分层见主仓 docs/AGENTS.md；需求、进度与缺陷以 TAPD 45169333 为准，见主仓 .agents/rules/infra-tapd-integration-standards.md §2）
-docs/00-待办/

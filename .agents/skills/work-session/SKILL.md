@@ -33,7 +33,7 @@ description: "研发工作会话全周期管理（整合 start-work / task-hando
 ## 模式 B：待办对账、归档与 TODO 汇总
 
 1. **只读核查**：`workitem_ops.py local-status --dir docs/00-7待办`；对照 `code-review` 与测试确认无残留核心 `TODO`/假绿灯，且 TAPD 验收评论齐全。
-2. **本地归档**：TAPD 已 `已实现` / `已修复` 的专案用普通 `mv` 移至 `docs/00-7待办/已完成/`（本地目录不进 git，禁止 `git mv`）。
+2. **专案归档**：TAPD 已 `已实现` / `已修复` 的专案移至 `docs/00-7待办/已完成/`（已跟踪目录用 `git mv`，未入库用 `mv`）。
 3. **代码 TODO 与 Notes 草案巡检**：扫描 `TODO:` / `FIXME:`（跳过 `node_modules`、`.git`、`.venv`）及未完成 `tasks.md`；同时运行 `notes_stale_check.py --days 14` 提示超 14 天未流转的 `.agents/notes/proposed/` 草案拍板（转 `implemented/` 或 `rejected/`）。
 
 ## 模式 C：结构化交接与日报

@@ -44,7 +44,7 @@ $ARGUMENTS
    ```bash
    .specify/scripts/bash/create-new-feature.sh --json --story <19位> --short-name "<中文主题>"
    ```
-   - 目录为主仓 `docs/00-7待办/story-<7位>-<中文主题>/`（平铺一层，不进 git）；脚本同时写 `.specify/feature.json` 指针。已存在则复用。
+   - 目录为主仓 `docs/00-7待办/story-<7位>-<中文主题>/`（平铺一层，随 git 跟踪）；脚本同时写 `.specify/feature.json` 指针。已存在则复用。
    - 只克隆了单个子仓、没有主仓时，脚本自动退回 `<subrepo>/docs/00-待办/`。
 
 4. **现状先查（防臆造）与调研**：
@@ -79,4 +79,4 @@ $ARGUMENTS
 
 7. **完成汇报**：
    - 输出需求 19 位 ID、认领结果、本地专案目录、核心范围/假设摘要（3-5 句以内），并提示下一步可运行 `/a-plan`。
-   - 本地 `spec.md` 不进 git；他人通过 TAPD 需求描述查看正文。
+   - 本地 `spec.md` 为 TAPD 需求描述的只读快照，随专案目录一起受 git 跟踪。

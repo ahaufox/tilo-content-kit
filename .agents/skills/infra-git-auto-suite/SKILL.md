@@ -59,7 +59,7 @@ python3 .agents/skills/infra-git-auto-suite/execute.py --input /tmp/git_commit_p
 
 ## 完成后汇报
 
-逐桶给出 Commit SHA、提交信息与验证结果；列出推送结果（含双远端）、跳过/存疑项与待确认事项。
+逐桶给出 Commit SHA、提交信息与验证结果；列出推送结果（含双远端）、跳过/存疑项与待确认事项。通过项不展开，只保留一行结论。
 
 ## 相关技能与规则
 

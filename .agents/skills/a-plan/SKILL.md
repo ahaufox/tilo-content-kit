@@ -13,7 +13,7 @@ disable-model-invocation: false
 
 本技能只产出单一 `plan.md`（目标 ≤ 150 行），**不再单独生成** `research.md`、`data-model.md`、`quickstart.md` 或 `contracts/`。
 
-需求正文与进度以 TAPD 为准，`plan.md` 是本地开发细节，不进 git；规则见 `.agents/rules/infra-tapd-integration-standards.md`、`.agents/rules/docs-and-delivery-standards.md`。
+需求正文与进度以 TAPD 为准，`plan.md` 存放专案技术实施细节（随 git 跟踪）；规则见 `.agents/rules/infra-tapd-integration-standards.md`、`.agents/rules/docs-and-delivery-standards.md`。
 
 ## 输入
 
@@ -72,7 +72,7 @@ $ARGUMENTS
 7. **TAPD 依赖与方案定稿回写**：
    - 读取依赖：`workitem_ops.py story relations --id <19位story_id>`，把前后置需求与关系类型写入 `plan.md` 的依赖段；无依赖时显式写“无依赖”，不得留空让 DoR 无法判定。
    - 依赖变更必须先预览再写入（`story relation-add/remove ... --dry-run` → `--confirm --reason --creator <昵称>`），方向与类型以 `finish_to_start` 等线上枚举为准，禁止用父子需求字段冒充依赖。
-   - 定稿后回写「方案定稿」节点评论（作者默认取 `TAPD_ACTOR`）。本地 `plan.md` 他人看不到，评论需写清要点，不只写路径：
+   - 定稿后回写「方案定稿」节点评论（作者默认取 `TAPD_ACTOR`）。他人通常优先在 TAPD 看板查看方案摘要，评论需写清要点，不只写路径：
      ```bash
      python3 .agents/skills/tapd-ops/scripts/workitem_ops.py comment add \
        --entry-type stories --entry-id <19位story_id> \
@@ -86,5 +86,5 @@ $ARGUMENTS
    - 写后回读校验；评论不得包含案件事实与当事人信息。
 
 8. **完成汇报**：
-   - 输出 TAPD ID、`plan.md` 路径、方案核心要点、`plan_audit_guard.py` 审计结果摘要，并提示下一步可运行 `/plan-review` 或 `/a-tasks`。
-   - 本地 `plan.md` 不进 git。
+   - 输出 TAPD ID、`plan.md` 路径、方案核心要点、`plan_audit_guard.py` 审计**命中问题**（无命中一句话收口，不列通过项），并提示下一步可运行 `/plan-review` 或 `/a-tasks`。
+   - 专案目录（含 `plan.md`）随 git 跟踪，提请 Review 时可一并纳入待提交清单。

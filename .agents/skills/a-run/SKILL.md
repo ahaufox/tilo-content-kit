@@ -11,7 +11,7 @@ disable-model-invocation: false
 
 > **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
 
-按 `tasks.md` 落地代码、核验 AC、检查环境日志，在 TAPD 回写提测与验收后归档本地专案目录。状态以 TAPD 为准（`.agents/rules/infra-tapd-integration-standards.md`），本地文档不进 git（`.agents/rules/docs-and-delivery-standards.md`）。
+按 `tasks.md` 落地代码、核验 AC、检查环境日志，在 TAPD 回写提测与验收后归档专案目录。状态以 TAPD 为准（`.agents/rules/infra-tapd-integration-standards.md`），专案目录随 git 跟踪（`.agents/rules/docs-and-delivery-standards.md`）。
 
 ## 输入
 
@@ -69,10 +69,10 @@ $ARGUMENTS
    - **缺陷**：修完流转 `已修复待测试`，评论写根因、修复提交与验证结果并填 `fixer`；由非修复人验证后置 `已修复`。修复提交带 `--bug=<19位> --user=<昵称>`。
    - **任务落库（按需，非默认）**：`tasks.md` 只留本地，不镜像为 TAPD 任务、不逐项写评论。仅当同一需求多人并行拆工，或某子项需独立排期/独立工时时，才按里程碑建少量任务（建议 3–5 条）：`task add --name "[T1.x] ..." --story-id <story_id> --owner <昵称> --dry-run` → `--confirm --reason`；一项任务只建一条并挂到对应需求，不得出现无归属任务。
 
-6. **本地专案归档**：
-   - TAPD 已流转为 `已实现`（缺陷为 `已修复`）后，用普通 `mv` 将专案目录移到同级 `已完成/`，不做物理删除；本地文档不进 git，不使用 `git mv`：
-     - 主仓：`mv "docs/00-7待办/<专案目录>" "docs/00-7待办/已完成/<专案目录>"`
-     - 单子仓独立克隆：`mv "<subrepo>/docs/00-待办/<专案目录>" "<subrepo>/docs/00-待办/已完成/<专案目录>"`
+6. **专案归档**：
+   - TAPD 已流转为 `已实现`（缺陷为 `已修复`）后，将专案目录移到同级 `已完成/`，不做物理删除；已跟踪目录使用 `git mv`（尚未入库的目录用 `mv`）：
+     - 主仓：`git mv "docs/00-7待办/<专案目录>" "docs/00-7待办/已完成/<专案目录>"`
+     - 单子仓独立克隆：`git mv "<subrepo>/docs/00-待办/<专案目录>" "<subrepo>/docs/00-待办/已完成/<专案目录>"`
    - TAPD 尚未流转（如等待他人验收）时保留原位，本地位置与 TAPD 不一致时以 TAPD 为准。
    - 清空 `.specify/feature.json`：
      ```bash
@@ -82,5 +82,5 @@ $ARGUMENTS
 
 7. **完成汇报与 Review 门禁**：
    - 依据 `.specify/extensions.yml` 提示可选后置动作（如 `code-review`、`codegraph sync`）。
-   - 向用户呈报：变更文件清单、静态检查与测试通过凭据（含用例数）、日志检查结果、TAPD 回写与状态（含审计路径）及本地归档路径。
+   - 向用户呈报：变更文件清单、静态检查与测试的**失败项**（含用例数；全通过只写一行结论）、日志检查只列异常、TAPD 回写与状态（含审计路径）及本地归档路径。
    - **所有变更保留在本地工作区等待用户 Review，严禁未经用户明确确认私自执行 `git commit` 或 `git push`。**

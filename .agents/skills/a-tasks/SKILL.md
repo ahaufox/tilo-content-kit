@@ -48,7 +48,7 @@ $ARGUMENTS
        2. 复跑关联测试，核对 `collected > 0, passed > 0`（`-k` 表达式须核实真实用例名；涉 LLM 返回内容须执行 ≥ 3 次 Live LLM 验证）；
        3. 检查环境日志（`tilo-backend-app/backend/logs/{env}_{port}/error.log`、`tilo-core-engine/logs/...`、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio`、前端控制台），确认无新增未捕获异常、Traceback 或 500/502；
        4. TAPD 提测与验收回写：提测评论（任务 N/N、关联提交、验证结果）并流转 `测试中`；验收评论（每条 AC「通过/不通过 + 依据」）并流转 `已实现` 或 `测试不通过`（`infra-tapd-integration-standards.md §3`）；
-       5. 本地归档：TAPD 为 `已实现` 后，用 `mv` 将专案目录移至 `docs/00-7待办/已完成/`（本地，不进 git）。
+       5. 专案归档：TAPD 为 `已实现` 后，将专案目录移至 `docs/00-7待办/已完成/`（已跟踪目录用 `git mv`，未入库用 `mv`）。
    - **二、验收清单 (AC)**：
      - 以 TAPD 需求描述中的验收标准为基线，提炼 **5~12 条** 可客观核验的功能、边界与质量验收标准（实用验证口径，不再写抽象的“需求质量元检查”）；与 TAPD 验收标准不一致时，先改 TAPD 需求描述，不在本地另立口径；
      - 严格格式：`- [ ] AC01 <可观测行为 / 接口响应 / 命令或日志断言>（对应 Spec/Plan）`；

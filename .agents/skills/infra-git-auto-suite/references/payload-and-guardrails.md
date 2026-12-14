@@ -22,7 +22,7 @@
 | **2. 后端核心层** | `tilo-backend-app/backend/routers/`, `tilo-backend-app/backend/services/`, `tilo-core-engine/agents/`, `tilo-backend-app/backend/schemas/` | `feat(backend): 实现用户数据概览接口及统计服务` | `ruff check --no-cache <files>`<br>`cd tilo-backend-app/backend && ../../.venv/bin/pytest <test_files> -v` |
 | **3. 前端客户端** | `frontend-v2/src/`, `frontend-v2/openapi.json` | `feat(frontend): 用户设置页新增统计卡片与指标网格` | `cd frontend-v2 && pnpm lint`<br>`cd frontend-v2 && pnpm test -- --run <test_files>` |
 | **4. 管理后台** | `admin-frontend/src/`, `admin-frontend/config/oneapi.json` | `feat(admin): 案件管理详情同步最新字段契约` | `cd admin-frontend && pnpm lint` |
-| **5. 文档** | `docs/01-版本记录/` ~ `docs/08-跨仓协同/`, `*.md`（`docs/00-7待办/` 是本地开发文档，已 gitignore，不入任何桶） | `docs: 追加账户统计接口变更记录` | 检查 Markdown 链接与排版格式 |
+| **5. 文档** | `docs/00-7待办/` ~ `docs/08-跨仓协同/`、`<subrepo>/docs/00-待办/`、`*.md` | `docs: 追加账户统计接口变更记录` | 检查 Markdown 链接与排版格式 |
 | **6. 基建与技能** | `.agents/`, `scripts/`, `dev-ops/`, `.github/` | `feat(skill): infra-git-auto-suite 升级为默认分组提交` | 运行对应脚本自测 |
 
 > 后端接口修改伴随的配套单测属于同领域文件，应与模块代码同桶；严禁把前端测试或文档塞入后端桶。

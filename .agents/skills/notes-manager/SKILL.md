@@ -1,6 +1,6 @@
 ---
 name: notes-manager
-description: "Agent 决策与工程教训沉淀技能（替代原 memory-manager）：负责将排查复盘中的架构决策、持久化陷阱与被淘汰方案按生命周期写入 .agents/notes/{proposed,implemented,rejected,archived}/，并确保符合 docs_lint.py 校验格式与 One Home Per Fact 边界。"
+description: "Agent 决策与工程教训沉淀技能：负责将排查复盘中的架构决策、持久化陷阱与被淘汰方案按生命周期写入 .agents/notes/{proposed,implemented,rejected,archived}/，并确保符合 docs_lint.py 校验格式与 One Home Per Fact 边界。"
 ---
 
 # 决策与工程教训沉淀 (`notes-manager`)

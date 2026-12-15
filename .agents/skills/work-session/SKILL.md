@@ -1,6 +1,6 @@
 ---
 name: work-session
-description: "研发工作会话全周期管理（整合 start-work / task-handover / todo-management）：会话启动 TAPD 状态对账与服务探活、本地 docs/00-7待办/ 归档审计、代码 TODO/Issue 汇总、结构化任务交接及基于 Git 提交的日报生成。"
+description: "研发工作会话全周期管理：会话启动 TAPD 状态对账与服务探活、本地 docs/00-7待办/ 归档审计、代码 TODO/Issue 汇总、结构化任务交接及基于 Git 提交的日报生成。"
 ---
 
 # 研发工作会话全周期管理 (`work-session`)
@@ -9,7 +9,7 @@ description: "研发工作会话全周期管理（整合 start-work / task-hando
 
 ## 模式路由
 
-- **模式 A：启动工作 (`start-work`)** — 新会话或询问"下一步做什么"时执行；
+- **模式 A：启动工作** — 新会话或询问"下一步做什么"时执行；
 - **模式 B：待办对账与归档 (`todo-audit`)** — 核对 `docs/00-7待办/` 与 TAPD 状态，汇总 TODO/Issue 并归档已完成目录；
 - **模式 C：任务交接与日报 (`handover`)** — 总结本轮工作形成交接记录，或从 Git 提交生成日报。
 

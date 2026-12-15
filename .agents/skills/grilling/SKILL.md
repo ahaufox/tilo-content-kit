@@ -16,7 +16,7 @@ description: 无情地就方案或设计向用户提问。当用户希望在动�
 
 ---
 
-## Workflow 规格化会话（合并自原 `loop-me` 技能）
+## Workflow 规格化会话
 
 当用户想针对"循环（loop）"构建 workflow 规格时，跑一个**有状态**的 grilling 会话，其唯一产出是 **workflow** 规格。沿用 grilling 的纪律——无情、一次一个问题、每个问题都附一个推荐答案——目标对准下文的词汇与目标。grilling 解开新东西时，规格随之增删改。
 

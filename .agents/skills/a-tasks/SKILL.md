@@ -1,6 +1,6 @@
 ---
 name: "a-tasks"
-description: "任务清单与验收清单(tasks.md)生成器（已合并原 a-ac）。基于 spec.md 与 plan.md 生成按依赖排序的执行任务与可逐条核验的验收清单(AC)。关键词：任务清单/Tasks/验收清单/AC/Checklist/任务拆分/acceptance criteria。"
+description: "任务清单与验收清单(tasks.md)生成器。基于 spec.md 与 plan.md 生成按依赖排序的执行任务与可逐条核验的验收清单(AC)。关键词：任务清单/Tasks/验收清单/AC/Checklist/任务拆分/acceptance criteria。"
 argument-hint: "可选的目标目录、约束或 '仅更新AC'"
 compatibility: "需要 .specify/ 目录"
 user-invocable: true
@@ -11,7 +11,7 @@ disable-model-invocation: false
 
 > **单子仓本地模式**：若当前仓库不存在 `.agents/skills/tapd-ops/scripts/workitem_ops.py`（单子仓独立/外协克隆），自动跳过 TAPD 认领、`spec-pull/push`、评论与状态流转，仅读写本地 `docs/00-待办/`，并在完成汇报中注明「未回写 TAPD，需在主仓补做」。
 
-本技能已合并原 `/a-ac`，在单一 `tasks.md` 中维护 **「一、执行任务」** 与 **「二、验收清单 (AC)」**（目标 ≤ 80 行）。
+本技能在单一 `tasks.md` 中维护 **「一、执行任务」** 与 **「二、验收清单 (AC)」**（目标 ≤ 80 行）。
 
 ## 输入
 

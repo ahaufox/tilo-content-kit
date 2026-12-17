@@ -54,19 +54,55 @@ const downcastAlignToInlineStyle = (html: string): string => {
   );
 };
 
+const TIGHT_LINE_RE = /^\s*(?:[-*+]|\d+[.、)])\s+|^\s*\|.*\|\s*$|^\s*>/;
+
+/**
+ * 对纯单换行分隔（无 `\n\n`）的多行长文本按段落补空行，避免 `marked(breaks: true)` 与纯文本兜底分支将整篇文档塌陷为单段 `<p>...<br>`。
+ * 保留 `<= 3` 非空行的短块（例如地址/落款 2~3 行软换行），且保持列表、表格、引用与代码块内部紧凑。
+ */
+const splitTightParagraphLines = (raw: string): string => {
+  const normalized = raw.replace(/\r\n?/g, '\n');
+  if (normalized.includes('\n\n') || isHtml(normalized)) return raw;
+
+  const lines = normalized.split('\n');
+  if (lines.filter((l) => l.trim()).length < 4) return raw;
+
+  const out: string[] = [];
+  let inCodeFence = false;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^```/.test(trimmed)) {
+      inCodeFence = !inCodeFence;
+      out.push(line);
+      continue;
+    }
+    if (inCodeFence || !trimmed) {
+      if (inCodeFence) out.push(line);
+      continue;
+    }
+    const prev = out[out.length - 1];
+    if (prev && !(TIGHT_LINE_RE.test(prev) && TIGHT_LINE_RE.test(trimmed))) {
+      out.push('');
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+};
+
 /**
  * 强制确保内容为合法 HTML 格式（Markdown 自动解析为 HTML）
  */
 export const ensureHtml = (content: string): string => {
   if (!content) return '';
+  const prepared = splitTightParagraphLines(content);
   // 如果已经是合法且结构完整的 HTML 格式（且不含伪装 Markdown），注入表格列宽后返回
-  if (isHtml(content)) {
-    return downcastAlignToInlineStyle(injectTableWidthsToHtml(content));
+  if (isHtml(prepared)) {
+    return downcastAlignToInlineStyle(injectTableWidthsToHtml(prepared));
   }
   // 如果是 Markdown 格式（或伪装在简易 HTML 外壳中的 Markdown），使用规范化预处理 + marked 解析
-  if (isMarkdown(content) || containsDisguisedMarkdown(content) || /(?:^|\n)\s*(?:#{1,6}\s+|\||\*\*|[一二三四五六七八九十]+、)/m.test(content)) {
+  if (isMarkdown(prepared) || containsDisguisedMarkdown(prepared) || /(?:^|\n)\s*(?:#{1,6}\s+|\||\*\*|[一二三四五六七八九十]+、)/m.test(prepared)) {
     try {
-      const normalized = normalizeLegalMarkdown(content);
+      const normalized = normalizeLegalMarkdown(prepared);
       const parsed = marked.parse(normalized, { gfm: true, breaks: true });
       if (typeof parsed === 'string') {
         // TipTap TableCell: content="block+" 要求每个单元格至少有一个 block 节点
@@ -84,7 +120,7 @@ export const ensureHtml = (content: string): string => {
   // 否则按 Markdown 段落语义转换：
   //   \n\n = 段落分隔 → </p><p>
   //   \n   = 段内软换行 → <br>
-  const paragraphs = content.split(/\n\n+/);
+  const paragraphs = prepared.split(/\n\n+/);
   return paragraphs
     .map((p) => {
       const lines = p.split('\n');

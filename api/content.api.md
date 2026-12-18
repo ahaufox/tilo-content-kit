@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:9c7d1b82eeba7d06 -->
+<!-- 类型摘要 sha256:63a07172d6fce88b -->
 
 ## 运行时导出符号
 
@@ -57,7 +57,7 @@
 export { C as CONTENT_KIT_VERSION } from './version.js';
 export { I as IncompleteKind, a as IncompleteRange, S as StreamingSyntaxOptions, c as completeIncompleteMarkdown, p as preprocessMarkdownTable, r as remarkHtmlBreaks, s as scanIncompleteMarkdown } from './table-preprocessor.js';
 export { ensureHtml, ensureInlineHtml, ensureSelectionHtml, htmlToMarkdown } from './convert.js';
-export { b as boldLegalSectionHeadings, i as isLegalChapterHeading, a as isLegalSubSectionHeading, l as legalSectionHeadingHtml, n as normalizeLegalMarkdown, s as stripLeadingDocumentTitle } from './normalize.js';
+export { b as boldLegalSectionHeadings, i as isLegalChapterHeading, c as isLegalSubSectionHeading, l as legalSectionHeadingHtml, n as normalizeLegalMarkdown, s as stripLeadingDocumentTitle } from './normalize.js';
 
 /**
  * content/classify — HTML / Markdown 内容形态判定（纯函数，零依赖）

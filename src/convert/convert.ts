@@ -16,6 +16,7 @@ import {
 } from '../content/classify';
 import { injectTableWidthsToHtml } from '../content/table-html-inject';
 import { normalizeLegalMarkdown } from '../legal/normalize';
+import { promoteLegalHeadingsInHtml } from '../legal/legal-section-headings';
 
 /**
  * 将块级容器 <div align="X"> / <p align="X"> 的对齐属性下沉到其内部块级子元素
@@ -97,7 +98,7 @@ export const ensureHtml = (content: string): string => {
   const prepared = splitTightParagraphLines(content);
   // 如果已经是合法且结构完整的 HTML 格式（且不含伪装 Markdown），注入表格列宽后返回
   if (isHtml(prepared)) {
-    return downcastAlignToInlineStyle(injectTableWidthsToHtml(prepared));
+    return promoteLegalHeadingsInHtml(downcastAlignToInlineStyle(injectTableWidthsToHtml(prepared)));
   }
   // 如果是 Markdown 格式（或伪装在简易 HTML 外壳中的 Markdown），使用规范化预处理 + marked 解析
   if (isMarkdown(prepared) || containsDisguisedMarkdown(prepared) || /(?:^|\n)\s*(?:#{1,6}\s+|\||\*\*|[一二三四五六七八九十]+、)/m.test(prepared)) {
@@ -110,7 +111,7 @@ export const ensureHtml = (content: string): string => {
         const fixedHtml = parsed
           .replace(/<td><\/td>/g, '<td><span>​</span></td>')
           .replace(/<th><\/th>/g, '<th><span>​</span></th>');
-        return downcastAlignToInlineStyle(injectTableWidthsToHtml(fixedHtml));
+        return promoteLegalHeadingsInHtml(downcastAlignToInlineStyle(injectTableWidthsToHtml(fixedHtml)));
       }
     } catch (e) {
       console.error('Failed to parse markdown in convert:', e);
@@ -121,12 +122,13 @@ export const ensureHtml = (content: string): string => {
   //   \n\n = 段落分隔 → </p><p>
   //   \n   = 段内软换行 → <br>
   const paragraphs = prepared.split(/\n\n+/);
-  return paragraphs
+  const fallbackHtml = paragraphs
     .map((p) => {
       const lines = p.split('\n');
       return `<p>${lines.map((l) => l || '<br>').join('<br>')}</p>`;
     })
     .join('');
+  return promoteLegalHeadingsInHtml(fallbackHtml);
 };
 
 /**

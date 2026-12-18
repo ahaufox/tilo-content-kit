@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isLegalSubSectionHeading, normalizeLegalMarkdown } from '../src/legal';
+import { ensureHtml } from '../src/convert';
+import {
+  isLegalSectionSubheading,
+  isLegalSubSectionHeading,
+  normalizeLegalMarkdown,
+} from '../src/legal';
 
 describe('isLegalSubSectionHeading & normalizeLegalMarkdown 三级小标题防误伤', () => {
   it('合法的公文三级小标题应精准识别并提升为三级标题', () => {
@@ -32,5 +37,57 @@ describe('isLegalSubSectionHeading & normalizeLegalMarkdown 三级小标题防�
     const dirty = '原告联系电话：\\_\\_\\_\\_\\_\\_\\_\\_\\_\\_。';
     const cured = normalizeLegalMarkdown(dirty);
     expect(cured).toBe('原告联系电话：__________。');
+  });
+
+  it('扩展的诉讼/仲裁/公文小节标题应支持带/不带冒号与加粗包装识别', () => {
+    for (const sample of [
+      '诉讼请求',
+      '诉讼请求：',
+      '**答辩请求**',
+      '仲裁请求：',
+      '事实和理由',
+      '查明事实：',
+      '本院认为',
+      '仲裁庭意见：',
+      '上诉请求',
+      '再审请求',
+    ]) {
+      expect(isLegalSectionSubheading(sample)).toBe(true);
+    }
+    expect(isLegalSectionSubheading('原告：张三，男')).toBe(false);
+    expect(isLegalSectionSubheading('诉讼请求如下，请法院支持。')).toBe(false);
+  });
+
+  it('ensureHtml 自动将起首独立文书名提升为 h1，并居中加粗顶层法律小节标题', () => {
+    const raw = [
+      '<div align="center">**民事起诉状**</div>',
+      '',
+      '原告：张三，男。',
+      '',
+      '## 答辩请求：',
+      '',
+      '1. 驳回全部诉讼请求。',
+      '',
+      '**事实和理由：**',
+      '',
+      '双方不存在借款合意。',
+      '',
+      '| 序号 | 名称 |',
+      '| --- | --- |',
+      '| 1 | 诉讼请求 |',
+    ].join('\n');
+
+    const html = ensureHtml(raw);
+    expect(html).toContain('<h1>民事起诉状</h1>');
+    expect(html).toMatch(/<h2[^>]*style="[^"]*text-align:\s*center[^"]*"[^>]*>答辩请求：<\/h2>/);
+    expect(html).toMatch(/<p[^>]*style="[^"]*text-align:\s*center[^"]*"[^>]*><strong>事实和理由：<\/strong><\/p>/);
+    // 表格单元格内部文本不得被提升居中
+    expect(html).toMatch(/<td[^>]*>诉讼请求<\/td>/);
+    expect(html).not.toMatch(/<td[^>]*text-align:\s*center[^>]*>[\s\S]*诉讼请求/);
+  });
+
+  it('文首为 <p style="text-align: center"><strong>民事上诉状</strong></p> 且无 h1 时也应提升为 h1', () => {
+    const html = ensureHtml('<p style="text-align: center"><strong>民事上诉状</strong></p><p>上诉人：李四</p>');
+    expect(html).toContain('<h1>民事上诉状</h1>');
   });
 });

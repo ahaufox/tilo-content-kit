@@ -2,25 +2,28 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:340f84670cfdafcf -->
+<!-- 类型摘要 sha256:9c908134aa473bc5 -->
 
 ## 运行时导出符号
 
 - `CONTENT_KIT_VERSION`
+- `LEGAL_SECTION_HEADING_LABELS`
 - `boldLegalSectionHeadings`
 - `checkSectionIntegrity`
 - `extractLegalSections`
 - `isLegalChapterHeading`
+- `isLegalSectionSubheading`
 - `isLegalSubSectionHeading`
 - `legalSectionHeadingHtml`
 - `normalizeLegalMarkdown`
+- `promoteLegalHeadingsInHtml`
 - `stripLeadingDocumentTitle`
 
 ## 类型声明（归一化，含本地共享 chunk）
 
 ```ts
 export { C as CONTENT_KIT_VERSION } from './version.js';
-export { b as boldLegalSectionHeadings, i as isLegalChapterHeading, a as isLegalSubSectionHeading, l as legalSectionHeadingHtml, n as normalizeLegalMarkdown, s as stripLeadingDocumentTitle } from './normalize.js';
+export { L as LEGAL_SECTION_HEADING_LABELS, b as boldLegalSectionHeadings, i as isLegalChapterHeading, a as isLegalSectionSubheading, c as isLegalSubSectionHeading, l as legalSectionHeadingHtml, n as normalizeLegalMarkdown, p as promoteLegalHeadingsInHtml, s as stripLeadingDocumentTitle } from './normalize.js';
 
 /**
  * legal/section-integrity — 法律公文小节条目提取与条目级完整度核验（纯函数，零依赖）

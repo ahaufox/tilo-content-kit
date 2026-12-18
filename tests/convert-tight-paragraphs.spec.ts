@@ -20,11 +20,11 @@ describe('ensureHtml — 单换行多段文档防塌陷', () => {
     ].join('\n');
 
     const html = ensureHtml(raw);
-    expect(html).toContain('<p>民事起诉状</p>');
+    expect(html).toContain('<h1>民事起诉状</h1>');
     expect(html).toContain('<p>原告：张三，男，汉族</p>');
     expect(html).toContain('<p>被告：李四，男，汉族</p>');
     expect(html).toContain('<ol>');
-    expect(html).not.toMatch(/^<p>民事起诉状<br>/);
+    expect(html).not.toMatch(/^<(?:p|h1)>民事起诉状<br>/);
   });
 
   it('代码块内部单换行保持原样不被插空行', () => {

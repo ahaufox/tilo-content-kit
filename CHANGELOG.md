@@ -8,6 +8,14 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.10] - 2026-12-18
+
+### 修复与增强
+
+- **法定文书标题自动升格与结构大标题居中加粗扩展**（`/legal` + `/convert`）：
+  - `LEGAL_SECTION_HEADING_LABELS` 与后端 `tilo_export.docx_parse_helpers` 对齐，扩展支持答辩请求、反诉请求、仲裁请求、上诉请求、再审请求、执行请求、保全请求、复议请求、事实和理由、抗辩理由、本院认为、查明事实、经审理查明、仲裁庭意见等，并导出 `isLegalSectionSubheading`（兼容有/无冒号、Markdown 标题与行内加粗标签）。
+  - `ensureHtml` 接入 `promoteLegalHeadingsInHtml`：当全文无 `<h1>` 且首段为法定文书标题（如 `民事起诉状`）时自动升格为 `<h1>`；顶层独立法律结构大标题（`<p>` / `<h2>`–`<h6>`，排除表格与列表内部）统一注入居中样式，段落补全加粗。
+
 ## [0.6.9] - 2026-12-17
 
 ### 修复
